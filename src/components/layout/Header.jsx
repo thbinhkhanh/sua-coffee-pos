@@ -122,18 +122,18 @@ export default function Header({
 
           <div className="pointer-events-none absolute right-1/3 -bottom-32 h-56 w-56 rounded-full bg-white/[0.05]" />
 
-          <div className="relative mx-auto max-w-[1600px] px-4 lg:px-6">
+          <div className="relative mx-auto max-w-[1600px] px-2 lg:px-3">
             <div className="flex min-h-[64px] flex-wrap items-center justify-between gap-3 py-1.5">
 
               {/* THƯƠNG HIỆU */}
               <div className="flex items-center gap-3">
 
                 {/* LOGO */}
-                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center">
+                <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
                   <img
                     src="/Logo.png"
                     alt="Sưa Coffee Logo"
-                    className="absolute h-[76px] w-[76px] max-w-none object-contain"
+                    className="h-14 w-14 object-contain"
                   />
                 </div>
 
