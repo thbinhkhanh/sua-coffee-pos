@@ -601,16 +601,16 @@ export default function Auth({ onLogin }) {
           }}
         >
           <Box
-  component="img"
-  src="/Logo.png"
-  alt="Sưa Coffee"
-  sx={{
-    height: 40,
-    width: "auto",
-    objectFit: "contain",
-    ml: -1,
-  }}
-/>
+            component="img"
+            src="/Logo.png"
+            alt="Sưa Coffee"
+            sx={{
+              height: 40,
+              width: "auto",
+              objectFit: "contain",
+              ml: -1,
+            }}
+          />
 
           <Typography
             sx={{
