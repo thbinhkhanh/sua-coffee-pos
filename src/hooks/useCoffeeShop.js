@@ -1093,6 +1093,9 @@ export default function useCoffeeShop(username) {
 
   // Mở cửa sổ tùy chỉnh sản phẩm.
   const openCustomizeModal = (product) => {
+    console.log('SẢN PHẨM ĐƯỢC CHỌN:', product);
+    console.log('ĐƯỜNG DẪN ẢNH:', product?.image);
+
     setCustomizingProduct(product);
     setCustomSize('S');
     setCustomSugar('100%');
@@ -1114,6 +1117,9 @@ export default function useCoffeeShop(username) {
   const handleAddToCart = () => {
     if (!customizingProduct) return;
 
+    console.log('SẢN PHẨM ĐANG THÊM:', customizingProduct);
+    console.log('ẢNH SẢN PHẨM:', customizingProduct.image);
+
     const size = sizes.find(
       (item) => item.id === customSize
     );
@@ -1122,33 +1128,36 @@ export default function useCoffeeShop(username) {
       Number(customizingProduct.basePrice || 0) +
       (size?.extraPrice || 0) +
       customToppings.reduce(
-        (sum, item) =>
-          sum + (Number(item.price) || 0),
+        (sum, item) => sum + (Number(item.price) || 0),
         0
       );
 
-    setCart((prev) => [
-      ...prev,
-      {
-        cartId: makeId('CART'),
-        productId: customizingProduct.id,
-        name: customizingProduct.name,
-        size: customSize,
-        sugar: customSugar,
-        ice: customIce,
-        toppings: customToppings.map(
-          (item) => item.name
-        ),
-        note: customNote,
-        unitPrice,
-        qty: 1,
-      },
-    ]);
+    const cartItem = {
+      cartId: makeId('CART'),
+      productId: customizingProduct.id,
+      name: customizingProduct.name,
+
+      // LƯU ĐƯỜNG DẪN ẢNH SẢN PHẨM
+      image: customizingProduct.image || '☕',
+
+      size: customSize,
+      sugar: customSugar,
+      ice: customIce,
+      toppings: customToppings.map((item) => item.name),
+      note: customNote,
+      unitPrice,
+      qty: 1,
+    };
+
+    console.log('SẢN PHẨM TRONG GIỎ:', cartItem);
+
+    setCart((prev) => [...prev, cartItem]);
 
     setCustomizingProduct(null);
-    showToast(
+
+    /*showToast(
       `Đã thêm ${customizingProduct.name} vào giỏ hàng`
-    );
+    );*/
   };
 
   // Tăng hoặc giảm số lượng sản phẩm trong giỏ.

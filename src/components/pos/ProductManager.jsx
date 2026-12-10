@@ -1,4 +1,3 @@
-
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
@@ -8,8 +7,12 @@ import {
   Trash2,
   Package,
   Plus,
-  Folder,
   Tag,
+  Check,
+  Image as ImageIcon,
+  ChevronDown,
+  ChevronUp,
+  Layers,
 } from 'lucide-react';
 
 import { formatVND } from '../../utils/formatters';
@@ -20,12 +23,72 @@ const EMPTY_PRODUCT = {
   category: '',
   basePrice: 0,
   image: '☕',
+  ingredients: [],
+};
+
+// =====================================================
+// DANH SÁCH ẢNH SẢN PHẨM (CHỈ LẤY TỪ /src/assets/)
+// =====================================================
+const imageModules = import.meta.glob(
+  '/src/assets/images/products/*.{png,jpg,jpeg,webp,svg}',
+  {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  }
+);
+
+const PRODUCT_IMAGES = Object.entries(imageModules).map(([path, src]) => {
+  const fileName = path.split('/').pop() || '';
+  const name = fileName.replace(/\.[^/.]+$/, '');
+
+  return {
+    id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    name,
+    fileName,
+    src,
+  };
+});
+
+const ASSET_IMAGE_LOOKUP = PRODUCT_IMAGES.reduce((acc, item) => {
+  acc[item.src.toLowerCase()] = item.src;
+  acc[item.fileName.toLowerCase()] = item.src;
+  acc[item.name.toLowerCase()] = item.src;
+  acc[`/src/assets/images/products/${item.fileName}`.toLowerCase()] = item.src;
+  acc[`/images/products/${item.fileName}`.toLowerCase()] = item.src;
+  return acc;
+}, {});
+
+const resolveAssetImage = (value) => {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+
+  const lower = trimmed.toLowerCase();
+  if (ASSET_IMAGE_LOOKUP[lower]) {
+    return ASSET_IMAGE_LOOKUP[lower];
+  }
+
+  const fileName = lower.split('/').pop() || '';
+  const baseName = fileName.replace(/\.[^/.]+$/, '');
+  if (ASSET_IMAGE_LOOKUP[fileName]) {
+    return ASSET_IMAGE_LOOKUP[fileName];
+  }
+  if (ASSET_IMAGE_LOOKUP[baseName]) {
+    return ASSET_IMAGE_LOOKUP[baseName];
+  }
+
+  return '';
 };
 
 const inputClass =
-  'mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-normal text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#1766b1] focus:ring-1 focus:ring-blue-100';
+  'mt-1 h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 px-3 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#1766b1] focus:bg-white focus:ring-2 focus:ring-blue-100';
 
-const labelClass = 'block text-sm font-semibold text-slate-600';
+const inlineInputClass =
+  'h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50/70 px-3 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#1766b1] focus:bg-white focus:ring-2 focus:ring-blue-100';
+
+const labelClass =
+  'block text-xs font-bold uppercase tracking-wider text-slate-500';
 
 const compareCategory = (value) =>
   String(value || '')
@@ -37,11 +100,58 @@ const compareCategory = (value) =>
     .replace(/Đ/g, 'D')
     .toLowerCase();
 
+// =====================================================
+// HIỂN THỊ ẢNH TỪ ASSETS HOẶC BIỂU TƯỢNG SẢN PHẨM
+// =====================================================
+function ProductVisual({ value, className = '' }) {
+  const [imageError, setImageError] = useState(false);
+
+  const assetUrl = resolveAssetImage(value);
+
+  useEffect(() => {
+    setImageError(false);
+  }, [value, assetUrl]);
+
+  if (assetUrl && !imageError) {
+    return (
+      <img
+        src={assetUrl}
+        alt="Sản phẩm"
+        loading="lazy"
+        className={`${className} object-contain`}
+        onError={() => setImageError(true)}
+      />
+    );
+  }
+
+  const isEmojiOrText =
+    typeof value === 'string' &&
+    value.trim() !== '' &&
+    !/^https?:\/\//i.test(value.trim()) &&
+    !value.trim().startsWith('/') &&
+    !/^data:image\//i.test(value.trim());
+
+  return (
+    <span className={`${className} flex items-center justify-center`}>
+      {isEmojiOrText ? value.trim() : '☕'}
+    </span>
+  );
+}
+
+// =====================================================
+// PRODUCT MANAGER
+// =====================================================
 export default function ProductManager({ s, onClose }) {
   const [form, setForm] = useState(EMPTY_PRODUCT);
   const [editingId, setEditingId] = useState(null);
+
   const [keyword, setKeyword] = useState('');
   const [iconKeyword, setIconKeyword] = useState('');
+  const [imageKeyword, setImageKeyword] = useState('');
+  const [isIconExpanded, setIsIconExpanded] = useState(false);
+
+  const [selectedMaterialId, setSelectedMaterialId] = useState('');
+  const [materialQty, setMaterialQty] = useState(1);
 
   const [saving, setSaving] = useState(false);
   const [savingCategory, setSavingCategory] = useState(false);
@@ -49,11 +159,9 @@ export default function ProductManager({ s, onClose }) {
   const [showCategoryForm, setShowCategoryForm] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
 
-  const [deletingCategory, setDeletingCategory] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  // Dữ liệu hiển thị tại giao diện
   const [localCategories, setLocalCategories] = useState(
     s.categories || []
   );
@@ -62,22 +170,22 @@ export default function ProductManager({ s, onClose }) {
     s.menu || []
   );
 
-  // Ngăn thao tác trùng khi Firestore đang xử lý nền
   const savingRef = useRef(false);
   const savingCategoryRef = useRef(false);
   const deletingRef = useRef(false);
 
-  // Đồng bộ danh sách nhóm từ component cha
   useEffect(() => {
     setLocalCategories(s.categories || []);
   }, [s.categories]);
 
-  // Đồng bộ danh sách sản phẩm từ component cha
   useEffect(() => {
     setLocalProducts(s.menu || []);
   }, [s.menu]);
 
-  // Chuẩn hóa danh sách nhóm
+  const materials = useMemo(() => {
+    return s.materials || s.inventory || [];
+  }, [s.materials, s.inventory]);
+
   const categories = useMemo(() => {
     return (localCategories || [])
       .filter((item) => item && item.active !== false)
@@ -87,7 +195,17 @@ export default function ProductManager({ s, onClose }) {
       .filter((name) => name && name !== 'Tất cả');
   }, [localCategories]);
 
-  // Danh sách sản phẩm
+  useEffect(() => {
+    setForm((prev) => {
+      if (prev.category) return prev;
+
+      return {
+        ...prev,
+        category: categories[0] || '',
+      };
+    });
+  }, [categories]);
+
   const products = useMemo(() => {
     const search = keyword.trim().toLowerCase();
 
@@ -96,7 +214,16 @@ export default function ProductManager({ s, onClose }) {
     );
   }, [localProducts, keyword]);
 
-  // Nhóm biểu tượng
+  const filteredProductImages = useMemo(() => {
+    const search = imageKeyword.trim().toLowerCase();
+
+    if (!search) return PRODUCT_IMAGES;
+
+    return PRODUCT_IMAGES.filter((item) =>
+      item.name.toLowerCase().includes(search)
+    );
+  }, [imageKeyword]);
+
   const filteredIconGroups = useMemo(() => {
     const groups = s.ICON_BANK || [];
     const search = iconKeyword.trim().toLowerCase();
@@ -113,34 +240,96 @@ export default function ProductManager({ s, onClose }) {
       .filter((group) => group.icons.length);
   }, [s.ICON_BANK, iconKeyword]);
 
-  // Reset form
   const resetForm = () => {
     setForm({
       ...EMPTY_PRODUCT,
       category: categories[0] || 'Khác',
+      ingredients: [],
     });
 
     setEditingId(null);
     setIconKeyword('');
+    setImageKeyword('');
+    setIsIconExpanded(false);
+    setSelectedMaterialId('');
+    setMaterialQty(1);
   };
 
-  // Chọn sản phẩm để chỉnh sửa
   const handleEdit = (product) => {
     if (deletingRef.current || savingRef.current) return;
 
     setEditingId(product.id);
 
+    const matchedAsset = resolveAssetImage(product.image);
+
     setForm({
       name: product.name || '',
       category: product.category || 'Khác',
       basePrice: product.basePrice ?? 0,
-      image: product.image || '☕',
+      image: matchedAsset || product.image || '☕',
+      ingredients: Array.isArray(product.ingredients)
+        ? product.ingredients
+        : [],
     });
 
     setIconKeyword('');
+    setImageKeyword('');
   };
 
-  // LƯU SẢN PHẨM - CẬP NHẬT GIAO DIỆN TRƯỚC
+  const handleAddIngredient = () => {
+    const qty = Number(materialQty);
+    if (!selectedMaterialId || !Number.isFinite(qty) || qty <= 0) {
+      s.showToast?.('Chọn nguyên liệu và nhập số lượng lớn hơn 0!', 'error');
+      return;
+    }
+
+    const mat = materials.find(
+      (m) => String(m.id) === String(selectedMaterialId)
+    );
+    if (!mat) return;
+
+    setForm((prev) => {
+      const current = Array.isArray(prev.ingredients) ? prev.ingredients : [];
+      const existingIndex = current.findIndex(
+        (item) => String(item.materialId) === String(mat.id)
+      );
+
+      if (existingIndex >= 0) {
+        const updated = [...current];
+        updated[existingIndex] = {
+          ...updated[existingIndex],
+          qty: Number(updated[existingIndex].qty || 0) + qty,
+        };
+        return { ...prev, ingredients: updated };
+      }
+
+      return {
+        ...prev,
+        ingredients: [
+          ...current,
+          {
+            materialId: mat.id,
+            materialName: mat.name,
+            unit: mat.unit || '',
+            qty,
+          },
+        ],
+      };
+    });
+
+    setSelectedMaterialId('');
+    setMaterialQty(1);
+  };
+
+  const handleRemoveIngredient = (materialId) => {
+    setForm((prev) => ({
+      ...prev,
+      ingredients: (prev.ingredients || []).filter(
+        (item) => String(item.materialId) !== String(materialId)
+      ),
+    }));
+  };
+
   const handleSave = (e) => {
     e.preventDefault();
 
@@ -165,12 +354,15 @@ export default function ProductManager({ s, onClose }) {
       return;
     }
 
+    const matchedAsset = resolveAssetImage(form.image);
+
     const data = {
       ...form,
       name: form.name.trim(),
       category: form.category,
       basePrice: Number(form.basePrice),
-      image: form.image || '☕',
+      image: matchedAsset || form.image || '☕',
+      ingredients: Array.isArray(form.ingredients) ? form.ingredients : [],
     };
 
     const isEditing = Boolean(editingId);
@@ -180,7 +372,6 @@ export default function ProductManager({ s, onClose }) {
     savingRef.current = true;
     setSaving(true);
 
-    // Cập nhật giao diện ngay lập tức
     if (isEditing) {
       setLocalProducts((prev) =>
         prev.map((item) =>
@@ -204,7 +395,6 @@ export default function ProductManager({ s, onClose }) {
 
     resetForm();
 
-    // Firestore chạy nền
     const saveTask = isEditing
       ? s.handleUpdateProduct(previousEditingId, data)
       : s.handleAddProduct(data);
@@ -224,10 +414,7 @@ export default function ProductManager({ s, onClose }) {
       })
       .catch((error) => {
         console.error('Lỗi lưu sản phẩm:', error);
-
-        // Khôi phục dữ liệu khi Firestore thất bại
         setLocalProducts(previousProducts);
-
         s.showToast('Không thể lưu sản phẩm!', 'error');
       })
       .finally(() => {
@@ -236,7 +423,6 @@ export default function ProductManager({ s, onClose }) {
       });
   };
 
-  // THÊM NHÓM - ĐÓNG DIALOG VÀ CẬP NHẬT NGAY
   const handleAddCategory = (e) => {
     e.preventDefault();
 
@@ -252,7 +438,8 @@ export default function ProductManager({ s, onClose }) {
     }
 
     const exists = categories.some(
-      (item) => compareCategory(item) === compareCategory(category)
+      (item) =>
+        compareCategory(item) === compareCategory(category)
     );
 
     if (exists) {
@@ -265,13 +452,9 @@ export default function ProductManager({ s, onClose }) {
     savingCategoryRef.current = true;
     setSavingCategory(true);
 
-    // Cập nhật giao diện ngay
     setLocalCategories((prev) => [
       ...prev,
-      {
-        name: category,
-        active: true,
-      },
+      { name: category, active: true },
     ]);
 
     setForm((prev) => ({
@@ -279,11 +462,9 @@ export default function ProductManager({ s, onClose }) {
       category,
     }));
 
-    // Đóng dialog ngay
     setNewCategoryName('');
     setShowCategoryForm(false);
 
-    // Firestore chạy nền
     Promise.resolve()
       .then(() => s.handleAddCategory(category))
       .then((result) => {
@@ -314,7 +495,6 @@ export default function ProductManager({ s, onClose }) {
       });
   };
 
-  // Mở dialog xóa sản phẩm
   const handleDelete = (product) => {
     if (deletingRef.current || savingRef.current) return;
 
@@ -324,7 +504,6 @@ export default function ProductManager({ s, onClose }) {
     });
   };
 
-  // Mở dialog xóa nhóm
   const handleDeleteCategory = (category) => {
     if (deletingRef.current || savingRef.current) return;
 
@@ -334,13 +513,11 @@ export default function ProductManager({ s, onClose }) {
     });
   };
 
-  // Đóng dialog xóa
   const closeDeleteDialog = () => {
     if (deletingRef.current) return;
     setDeleteTarget(null);
   };
 
-  // XÓA - ĐÓNG DIALOG VÀ CẬP NHẬT GIAO DIỆN NGAY
   const confirmDelete = () => {
     if (!deleteTarget || deletingRef.current) return;
 
@@ -351,15 +528,8 @@ export default function ProductManager({ s, onClose }) {
 
     deletingRef.current = true;
     setDeleting(true);
-
-    if (target.type === 'category') {
-      setDeletingCategory(target.item);
-    }
-
-    // Đóng dialog xác nhận ngay
     setDeleteTarget(null);
 
-    // Cập nhật giao diện ngay
     if (target.type === 'product') {
       setLocalProducts((prev) =>
         prev.filter((item) => item.id !== target.item.id)
@@ -376,12 +546,13 @@ export default function ProductManager({ s, onClose }) {
           const name =
             typeof item === 'string' ? item : item?.name;
 
-          return compareCategory(name) !==
-            compareCategory(categoryName);
+          return (
+            compareCategory(name) !==
+            compareCategory(categoryName)
+          );
         })
       );
 
-      // Xóa sản phẩm thuộc nhóm khỏi giao diện
       setLocalProducts((prev) =>
         prev.filter(
           (item) =>
@@ -399,7 +570,6 @@ export default function ProductManager({ s, onClose }) {
       }
     }
 
-    // Firestore chạy nền
     const deleteTask =
       target.type === 'product'
         ? () => s.handleDeleteProduct(target.item.id)
@@ -422,7 +592,6 @@ export default function ProductManager({ s, onClose }) {
       .catch((error) => {
         console.error('Lỗi xóa dữ liệu:', error);
 
-        // Khôi phục dữ liệu nếu Firestore thất bại
         setLocalProducts(previousProducts);
         setLocalCategories(previousCategories);
 
@@ -431,405 +600,573 @@ export default function ProductManager({ s, onClose }) {
       .finally(() => {
         deletingRef.current = false;
         setDeleting(false);
-        setDeletingCategory(null);
       });
   };
 
-  const isDeletingCategory = deleteTarget?.type === 'category';
+  const isDeletingCategory =
+    deleteTarget?.type === 'category';
 
   const deleteItemName = isDeletingCategory
     ? deleteTarget?.item || ''
     : deleteTarget?.item?.name || '';
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3">
-      <div className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-
-        {/* HEADER */}
-        <header className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-[#1766b1]">
-              <Package size={19} />
-            </div>
-
-            <div>
-              <h2 className="text-base font-bold text-slate-800">
-                Quản lý thực đơn
-              </h2>
-
-              <p className="text-xs text-slate-400">
-                Quản lý nhóm thực đơn và thông tin sản phẩm
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
-            aria-label="Đóng"
-          >
-            <X size={19} />
-          </button>
-        </header>
-
-        {/* NỘI DUNG */}
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50/60 p-3 sm:p-4">
-
-          {/* NHÓM THỰC ĐƠN */}
-          <section className="rounded-xl border border-slate-200 bg-white p-2.5">
-            <div className="mb-2.5 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-[#1766b1]">
-                  <Folder size={16} />
-                </div>
-
-                <div>
-                  <h3 className="text-sm font-bold text-slate-800">
-                    Nhóm thực đơn
-                  </h3>
-
-                  <p className="text-xs text-slate-400">
-                    Các nhóm sản phẩm đang quản lý
-                  </p>
-                </div>
+    <>
+      <div
+        className="fixed inset-0 z-[100] flex items-end justify-center overflow-hidden bg-slate-950/60 backdrop-blur-[1px] sm:items-center sm:p-3"
+        onMouseDown={(e) => {
+          if (
+            e.target === e.currentTarget &&
+            !saving &&
+            !deleting
+          ) {
+            onClose();
+          }
+        }}
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Quản lý thực đơn"
+          className="flex h-[95dvh] w-full min-w-0 max-w-5xl flex-col overflow-hidden rounded-t-2xl bg-slate-50 shadow-2xl sm:h-[92dvh] sm:rounded-2xl"
+          style={{
+            paddingBottom: 'env(safe-area-inset-bottom)',
+          }}
+        >
+          {/* HEADER */}
+          <header className="flex shrink-0 items-center justify-between gap-2.5 border-b border-slate-200/80 bg-white px-3.5 py-2.5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#1766b1]">
+                <Package size={17} />
               </div>
 
-              <div className="flex shrink-0 items-center gap-2">
-                <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-600">
-                  {categories.length} nhóm
-                </span>
+              <div className="min-w-0">
+                <h2 className="truncate text-[15px] font-bold leading-tight text-slate-900">
+                  Quản lý thực đơn
+                </h2>
+                <p className="truncate text-[11px] text-slate-400">
+                  Nhóm thực đơn, định mức nguyên liệu &amp; danh sách sản phẩm POS
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={saving || deleting}
+              aria-label="Đóng"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 active:scale-95 disabled:opacity-50"
+            >
+              <X size={18} />
+            </button>
+          </header>
+
+          {/* BODY */}
+          <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overflow-x-hidden p-2.5 sm:p-3">
+
+            {/* NHÓM THỰC ĐƠN */}
+            <section className="shrink-0 min-w-0 rounded-xl bg-white p-2 shadow-sm ring-1 ring-slate-200/70">
+              {showCategoryForm && (
+                <form
+                  onSubmit={handleAddCategory}
+                  className="mb-1.5 flex items-center gap-1.5 rounded-lg bg-blue-50/80 p-1.5 ring-1 ring-blue-200"
+                >
+                  <input
+                    autoFocus
+                    value={newCategoryName}
+                    onChange={(e) =>
+                      setNewCategoryName(e.target.value)
+                    }
+                    placeholder="Tên nhóm mới..."
+                    className="h-7 min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800 outline-none focus:border-[#1766b1]"
+                  />
+
+                  <button
+                    type="submit"
+                    disabled={savingCategory}
+                    className="flex h-7 shrink-0 items-center gap-1 rounded-md bg-[#1766b1] px-2.5 text-xs font-bold text-white disabled:opacity-50"
+                  >
+                    <Check size={13} />
+                    {savingCategory ? 'Lưu...' : 'Lưu'}
+                  </button>
+                </form>
+              )}
+
+              <div className="flex min-w-0 items-center gap-1.5">
+                <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
+                  {categories.length > 0 ? (
+                    categories.map((category) => {
+                      const categoryName =
+                        typeof category === 'string'
+                          ? category
+                          : category.name;
+
+                      const selectedInForm =
+                        form.category === categoryName;
+
+                      return (
+                        <div
+                          key={categoryName}
+                          onClick={() =>
+                            setForm((prev) => ({
+                              ...prev,
+                              category: categoryName,
+                            }))
+                          }
+                          className={`flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg border pl-2.5 pr-1 text-xs font-bold transition ${
+                            selectedInForm
+                              ? 'border-[#1766b1] bg-blue-50 text-[#1766b1]'
+                              : 'border-slate-200 bg-slate-50 text-slate-700'
+                          }`}
+                        >
+                          <span className="max-w-[160px] truncate">
+                            {categoryName}
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteCategory(categoryName);
+                            }}
+                            disabled={deleting}
+                            className="flex h-5 w-5 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <span className="text-xs text-slate-400">
+                      Chưa có nhóm thực đơn nào.
+                    </span>
+                  )}
+                </div>
 
                 <button
                   type="button"
                   onClick={() => {
                     setNewCategoryName('');
-                    setShowCategoryForm(true);
+                    setShowCategoryForm((prev) => !prev);
                   }}
-                  className="flex items-center gap-1.5 rounded-lg bg-[#1766b1] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#125493] active:scale-95"
+                  className="flex h-7 shrink-0 items-center gap-1 rounded-lg bg-[#1766b1] px-2.5 text-xs font-bold text-white"
                 >
-                  <Plus size={14} />
-                  Thêm nhóm
+                  <Plus size={13} />
+                  {showCategoryForm ? 'Đóng' : 'Thêm nhóm'}
                 </button>
               </div>
-            </div>
+            </section>
 
-            {categories.length > 0 ? (
-              <div className="flex gap-2 overflow-x-auto pb-1">
-                {categories.map((category) => {
-                  const categoryName =
-                    typeof category === 'string'
-                      ? category
-                      : category.name;
+            {/* FORM VÀ DANH SÁCH */}
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 lg:flex-row lg:items-stretch">
 
-                  return (
-                    <div
-                      key={categoryName}
-                      className="relative w-fit min-w-[100px] max-w-[240px] shrink-0 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 pr-9 transition hover:border-blue-300 hover:bg-blue-100"
-                    >
+              {/* FORM SẢN PHẨM */}
+              <form
+                onSubmit={handleSave}
+                className="flex min-h-0 w-full min-w-0 flex-col justify-between gap-2.5 rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70 lg:w-[400px] lg:shrink-0 xl:w-[430px]"
+              >
+                <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-0.5">
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#1766b1]">
+                        <Tag size={15} />
+                      </div>
+
+                      <div className="min-w-0">
+                        <h3 className="truncate text-sm font-bold text-slate-900">
+                          {editingId
+                            ? 'CẬP NHẬT SẢN PHẨM'
+                            : 'THÊM SẢN PHẨM'}
+                        </h3>
+
+                        <p className="truncate text-[11px] text-slate-400">
+                          {editingId
+                            ? 'Đang chỉnh sửa món đã chọn'
+                            : 'Nhập thông tin món vào thực đơn'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {editingId && (
                       <button
                         type="button"
-                        onClick={() => handleDeleteCategory(categoryName)}
-                        disabled={deleting}
-                        title="Xóa nhóm"
-                        className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-md text-rose-500 transition hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40"
+                        onClick={resetForm}
+                        className="shrink-0 rounded-lg bg-slate-100 px-2 py-1 text-xs font-bold text-slate-600 hover:bg-rose-50 hover:text-rose-600"
                       >
-                        <X size={15} strokeWidth={2.5} />
+                        Hủy sửa
                       </button>
+                    )}
+                  </div>
 
-                      <div
-                        className="whitespace-normal break-words text-sm font-semibold text-slate-700"
-                        title={categoryName}
+                  {/* NHÓM THỰC ĐƠN */}
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className={`${labelClass} shrink-0 normal-case`}>
+                      Nhóm thực đơn
+                    </span>
+
+                    <select
+                      value={form.category}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          category: e.target.value,
+                        }))
+                      }
+                      className={inlineInputClass}
+                    >
+                      <option value="">Chọn nhóm</option>
+
+                      {categories.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* TÊN SẢN PHẨM VÀ GIÁ BÁN */}
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                    <label className="block min-w-0">
+                      <span className={`${labelClass} normal-case`}>
+                        Tên sản phẩm
+                      </span>
+
+                      <input
+                        required
+                        value={form.name}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            name: e.target.value,
+                          }))
+                        }
+                        placeholder="VD: Trà mãng cầu"
+                        className={inputClass}
+                      />
+                    </label>
+
+                    <label className="block min-w-0">
+                      <span className={`${labelClass} normal-case`}>
+                        Giá bán (VNĐ)
+                      </span>
+
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={
+                          form.basePrice === '' || form.basePrice === null
+                            ? ''
+                            : Number(form.basePrice).toLocaleString('vi-VN')
+                        }
+                        onChange={(e) => {
+                          const value = e.target.value.replace(/\D/g, '');
+
+                          setForm((prev) => ({
+                            ...prev,
+                            basePrice: value === '' ? '' : Number(value),
+                          }));
+                        }}
+                        placeholder="0"
+                        className={`${inputClass} text-right font-bold tabular-nums`}
+                      />
+                    </label>
+                  </div>
+
+                  {/* ĐỊNH MỨC NGUYÊN LIỆU */}
+                  <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2">
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700">
+                        <Layers size={13} className="text-[#1766b1]" />
+                        Định mức nguyên liệu / 1 món
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        {(form.ingredients || []).length} mục
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <select
+                        value={selectedMaterialId}
+                        onChange={(e) => setSelectedMaterialId(e.target.value)}
+                        className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:border-[#1766b1]"
                       >
-                        {categoryName}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 py-5 text-center">
-                <Folder
-                  size={22}
-                  className="mx-auto mb-1.5 text-slate-300"
-                />
-                <p className="text-xs text-slate-400">
-                  Chưa có nhóm thực đơn.
-                </p>
-              </div>
-            )}
-          </section>
-
-          {/* FORM VÀ DANH SÁCH SẢN PHẨM */}
-          <div className="grid min-h-0 gap-3 lg:grid-cols-5">
-
-            {/* CỘT TRÁI: FORM SẢN PHẨM */}
-            <form
-              onSubmit={handleSave}
-              className="h-fit space-y-3 rounded-xl border border-slate-200 bg-white p-3 lg:col-span-2"
-            >
-              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-[#1766b1]">
-                    <Tag size={16} />
-                  </div>
-
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-800">
-                      {editingId
-                        ? 'Cập nhật sản phẩm'
-                        : 'Thông tin sản phẩm'}
-                    </h3>
-
-                    <p className="text-[11px] text-slate-400">
-                      {editingId
-                        ? 'Đang chọn sản phẩm để chỉnh sửa'
-                        : 'Thông tin món trong thực đơn'}
-                    </p>
-                  </div>
-                </div>
-
-                {editingId && (
-                  <button
-                    type="button"
-                    onClick={resetForm}
-                    className="rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
-                  >
-                    Hủy sửa
-                  </button>
-                )}
-              </div>
-
-              {/* TÊN SẢN PHẨM */}
-              <label className={labelClass}>
-                Tên sản phẩm
-
-                <input
-                  required
-                  value={form.name}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      name: e.target.value,
-                    }))
-                  }
-                  placeholder="Tên thức uống"
-                  className={inputClass}
-                />
-              </label>
-
-              {/* NHÓM THỰC ĐƠN */}
-              <label className={labelClass}>
-                Nhóm thực đơn
-
-                <select
-                  value={form.category}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      category: e.target.value,
-                    }))
-                  }
-                  className={inputClass}
-                >
-                  <option value="">Chọn nhóm thực đơn</option>
-
-                  {categories.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              {/* GIÁ BÁN */}
-              <label className={labelClass}>
-                Giá bán cơ bản (VNĐ)
-
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={
-                    form.basePrice === '' || form.basePrice === null
-                      ? ''
-                      : Number(form.basePrice).toLocaleString('vi-VN')
-                  }
-                  onChange={(e) => {
-                    const value = e.target.value.replace(/\D/g, '');
-                    setForm((prev) => ({
-                      ...prev,
-                      basePrice: value === '' ? '' : Number(value),
-                    }));
-                  }}
-                  placeholder="Nhập giá bán"
-                  className={inputClass}
-                />
-              </label>
-
-              {/* BIỂU TƯỢNG */}
-              <section>
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <label className={labelClass}>
-                    Biểu tượng sản phẩm
-                  </label>
-
-                  <span className="text-[11px] text-slate-400">
-                    Đã chọn: {form.image}
-                  </span>
-                </div>
-
-                <div className="mb-2 flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50 p-2">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-2xl">
-                    {form.image}
-                  </div>
-
-                  <div>
-                    <p className="text-xs font-semibold text-slate-700">
-                      Biểu tượng hiện tại
-                    </p>
-                    <p className="text-[11px] text-slate-400">
-                      Chọn biểu tượng bên dưới để thay đổi
-                    </p>
-                  </div>
-                </div>
-
-                <div className="relative mb-2">
-                  <Search
-                    size={14}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-
-                  <input
-                    value={iconKeyword}
-                    onChange={(e) => setIconKeyword(e.target.value)}
-                    placeholder="Tìm nhóm biểu tượng..."
-                    className={`${inputClass} pl-9`}
-                  />
-                </div>
-
-                <div className="max-h-56 space-y-3 overflow-y-auto rounded-lg border border-slate-200 p-2.5">
-                  {filteredIconGroups.map((group) => (
-                    <div key={group.id}>
-                      <p className="mb-2 text-xs font-bold text-slate-600">
-                        {group.label}
-                      </p>
-
-                      <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
-                        {(group.icons || []).map((icon, index) => (
-                          <button
-                            key={`${group.id}-${index}`}
-                            type="button"
-                            onClick={() =>
-                              setForm((prev) => ({
-                                ...prev,
-                                image: icon,
-                              }))
-                            }
-                            className={`flex h-9 items-center justify-center rounded-lg border text-xl transition ${
-                              form.image === icon
-                                ? 'border-[#1766b1] bg-blue-50 ring-1 ring-blue-100'
-                                : 'border-slate-100 bg-white hover:border-blue-200 hover:bg-blue-50'
-                            }`}
-                          >
-                            {icon}
-                          </button>
+                        <option value="">Chọn nguyên liệu</option>
+                        {materials.map((mat) => (
+                          <option key={mat.id} value={mat.id}>
+                            {mat.name} {mat.unit ? `(${mat.unit})` : ''}
+                          </option>
                         ))}
+                      </select>
+
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="any"
+                        value={materialQty}
+                        onChange={(e) => setMaterialQty(e.target.value)}
+                        aria-label="Số lượng nguyên liệu"
+                        className="h-8 w-16 rounded-lg border border-slate-200 bg-white px-1.5 text-right text-xs font-bold text-slate-800 outline-none focus:border-[#1766b1]"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={handleAddIngredient}
+                        className="h-8 shrink-0 rounded-lg bg-[#1766b1] px-2.5 text-xs font-bold text-white hover:bg-[#12518e]"
+                      >
+                        Thêm
+                      </button>
+                    </div>
+
+                    {(form.ingredients || []).length > 0 && (
+                      <ul className="mt-1.5 space-y-1">
+                        {form.ingredients.map((ing) => (
+                          <li
+                            key={ing.materialId}
+                            className="flex items-center justify-between rounded-md border border-slate-200/80 bg-white px-2 py-1 text-xs"
+                          >
+                            <span className="truncate text-slate-700">
+                              {ing.materialName}:{' '}
+                              <b className="text-slate-900">
+                                {ing.qty} {ing.unit}
+                              </b>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveIngredient(ing.materialId)}
+                              aria-label="Xóa nguyên liệu"
+                              className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            >
+                              <X size={12} />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  {/* BIỂU TƯỢNG / ẢNH */}
+                  <section className="min-w-0">
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <span className={`${labelClass} normal-case`}>
+                        Biểu tượng / Ảnh
+                      </span>
+
+                      <span className="max-w-[140px] truncate text-[11px] font-semibold text-[#1766b1]">
+                        {resolveAssetImage(form.image)
+                          ? 'Ảnh sản phẩm'
+                          : `Đang chọn: ${form.image || '☕'}`}
+                      </span>
+                    </div>
+
+                    <div className="mb-2 flex items-center gap-2 rounded-lg bg-slate-50 p-2 ring-1 ring-slate-200/70">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white">
+                        <ProductVisual
+                          value={form.image}
+                          className="h-full w-full p-1 text-xl"
+                        />
+                      </div>
+
+                      <div className="relative min-w-0 flex-1">
+                        <Search
+                          size={14}
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                        />
+
+                        <input
+                          value={imageKeyword}
+                          onChange={(e) =>
+                            setImageKeyword(e.target.value)
+                          }
+                          placeholder="Tìm ảnh sản phẩm..."
+                          className="h-8 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-2.5 text-xs text-slate-700 outline-none focus:border-[#1766b1]"
+                        />
                       </div>
                     </div>
-                  ))}
 
-                  {!filteredIconGroups.length && (
-                    <p className="py-4 text-center text-xs text-slate-400">
-                      Không tìm thấy biểu tượng.
-                    </p>
-                  )}
+                    <div className="mb-2 rounded-lg border border-slate-200 bg-white p-2">
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <ImageIcon
+                            size={14}
+                            className="text-[#1766b1]"
+                          />
+                          <span className="text-[11px] font-bold text-slate-600">
+                            Ảnh sản phẩm
+                          </span>
+                        </div>
+
+                        <span className="text-[10px] text-slate-400">
+                          {filteredProductImages.length} ảnh
+                        </span>
+                      </div>
+
+                      <div className="grid max-h-28 grid-cols-5 gap-1.5 overflow-y-auto sm:grid-cols-6">
+                        {filteredProductImages.map((item) => {
+                          const selected =
+                            resolveAssetImage(form.image) === item.src;
+
+                          return (
+                            <button
+                              key={item.src}
+                              type="button"
+                              title={item.name}
+                              onClick={() =>
+                                setForm((prev) => ({
+                                  ...prev,
+                                  image: item.src,
+                                }))
+                              }
+                              className={`relative aspect-square min-w-0 overflow-hidden rounded-lg border bg-slate-50 p-1 transition ${
+                                selected
+                                  ? 'border-[#1766b1] bg-blue-50 ring-2 ring-blue-100'
+                                  : 'border-slate-200 hover:border-blue-300'
+                              }`}
+                            >
+                              <ProductVisual
+                                value={item.src}
+                                className="h-full w-full"
+                              />
+
+                              {selected && (
+                                <span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#1766b1] text-white shadow">
+                                  <Check size={10} />
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {!filteredProductImages.length && (
+                        <p className="py-3 text-center text-[11px] text-slate-400">
+                          Không tìm thấy ảnh.
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <Tag size={13} className="text-slate-400" />
+                          <span className="text-[11px] font-bold text-slate-600">
+                            Biểu tượng
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setIsIconExpanded((prev) => !prev)
+                          }
+                          className="flex items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-[#1766b1] ring-1 ring-slate-200 transition hover:bg-blue-50"
+                        >
+                          {isIconExpanded ? (
+                            <>
+                              <span>Thu gọn</span>
+                              <ChevronUp size={12} />
+                            </>
+                          ) : (
+                            <>
+                              <span>Mở rộng</span>
+                              <ChevronDown size={12} />
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      {isIconExpanded && (
+                        <div className="mt-2 space-y-1.5">
+                          <div className="relative">
+                            <Search
+                              size={14}
+                              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                            />
+
+                            <input
+                              value={iconKeyword}
+                              onChange={(e) =>
+                                setIconKeyword(e.target.value)
+                              }
+                              placeholder="Tìm biểu tượng..."
+                              className="h-8 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-2.5 text-xs text-slate-700 outline-none focus:border-[#1766b1]"
+                            />
+                          </div>
+
+                          <div className="max-h-36 space-y-2 overflow-y-auto pr-0.5">
+                            {filteredIconGroups.map((group) => (
+                              <div key={group.id}>
+                                <p className="mb-1 text-[10px] font-bold text-slate-500">
+                                  {group.label}
+                                </p>
+                                <div className="grid grid-cols-6 gap-1">
+                                  {(group.icons || []).map((icon, idx) => (
+                                    <button
+                                      key={`${group.id}-${idx}`}
+                                      type="button"
+                                      onClick={() =>
+                                        setForm((prev) => ({
+                                          ...prev,
+                                          image: icon,
+                                        }))
+                                      }
+                                      className={`flex h-8 items-center justify-center rounded-md border text-lg transition ${
+                                        form.image === icon
+                                          ? 'border-[#1766b1] bg-blue-50'
+                                          : 'border-slate-200 bg-white hover:bg-slate-50'
+                                      }`}
+                                    >
+                                      {icon}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </section>
                 </div>
-              </section>
 
-              {/* NÚT THÊM / CẬP NHẬT SẢN PHẨM */}
-              <div className="flex gap-2 border-t border-slate-100 pt-3">
                 <button
                   type="submit"
                   disabled={saving || deleting}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#1766b1] px-3 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#125493] disabled:opacity-50"
+                  className="flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#1766b1] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#12518e] active:scale-[0.99] disabled:opacity-50"
                 >
-                  <Save size={16} />
-
+                  <Save size={15} />
                   {saving
                     ? 'Đang lưu...'
                     : editingId
-                      ? 'Lưu thay đổi'
-                      : 'Thêm sản phẩm'}
+                      ? 'Lưu cập nhật'
+                      : 'Thêm vào thực đơn'}
                 </button>
+              </form>
 
-                {editingId && (
-                  <button
-                    type="button"
-                    onClick={resetForm}
-                    className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
-                  >
-                    Hủy
-                  </button>
-                )}
-              </div>
-            </form>
-
-            {/* CỘT PHẢI: DANH SÁCH SẢN PHẨM */}
-            <section className="min-w-0 space-y-2.5 lg:col-span-3">
-
-              {/* THANH TÌM KIẾM */}
-              <div className="rounded-xl border border-slate-200 bg-white p-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-[#1766b1]">
-                      <Package size={16} />
-                    </div>
-
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-800">
-                        Danh sách sản phẩm
-                      </h3>
-                      <p className="text-[11px] text-slate-400">
-                        {products.length} sản phẩm
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="relative mt-2">
+              {/* DANH SÁCH SẢN PHẨM */}
+              <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70">
+                <div className="relative shrink-0">
                   <Search
                     size={15}
                     className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                   />
-
                   <input
                     value={keyword}
                     onChange={(e) => setKeyword(e.target.value)}
-                    placeholder="Tìm sản phẩm..."
-                    className={`${inputClass} mt-0 pl-9`}
+                    placeholder="Tìm sản phẩm trong thực đơn..."
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-xs font-medium text-slate-800 outline-none focus:border-[#1766b1] focus:bg-white"
                   />
                 </div>
-              </div>
 
-              {/* BẢNG SẢN PHẨM */}
-              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
-                      <tr>
-                        <th className="px-3 py-2.5">
-                          Sản phẩm
-                        </th>
-
+                <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-slate-200/80">
+                  <table className="w-full text-left text-xs">
+                    <thead className="sticky top-0 bg-slate-50 text-[11px] font-bold text-slate-500">
+                      <tr className="border-b border-slate-200/80">
+                        <th className="px-3 py-2.5">Sản phẩm</th>
                         <th className="whitespace-nowrap px-3 py-2.5 text-right">
                           Giá bán
                         </th>
-
-                        <th className="px-3 py-2.5 text-center">
-                          Trạng thái
-                        </th>
-
-                        <th className="px-3 py-2.5 text-right">
+                        <th className="whitespace-nowrap px-3 py-2.5 text-right">
                           Thao tác
                         </th>
                       </tr>
@@ -838,81 +1175,54 @@ export default function ProductManager({ s, onClose }) {
                     <tbody className="divide-y divide-slate-100">
                       {products.map((product) => {
                         const isEditing = editingId === product.id;
-                        const isInactive = product.active === false;
+                        const ingCount = (product.ingredients || []).length;
 
                         return (
                           <tr
                             key={product.id}
                             onClick={() => handleEdit(product)}
-                            title="Bấm để cập nhật sản phẩm"
-                            tabIndex={0}
-                            onKeyDown={(e) => {
-                              if (
-                                e.key === 'Enter' ||
-                                e.key === ' '
-                              ) {
-                                e.preventDefault();
-                                handleEdit(product);
-                              }
-                            }}
                             className={`cursor-pointer transition ${
                               isEditing
-                                ? 'bg-blue-50 ring-1 ring-inset ring-blue-200'
+                                ? 'bg-blue-50/80'
                                 : 'hover:bg-slate-50'
                             }`}
                           >
-                            <td className="min-w-36 px-3 py-2.5">
-                              <div className="flex items-center gap-2">
-                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-xl">
-                                  {product.image || '☕'}
-                                </span>
-
+                            <td className="px-3 py-2">
+                              <div className="flex items-center gap-2.5">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200/70 bg-slate-50">
+                                  <ProductVisual
+                                    value={product.image}
+                                    className="h-full w-full p-1 text-lg"
+                                  />
+                                </div>
                                 <div className="min-w-0">
-                                  <p
-                                    className={`truncate font-semibold ${
-                                      isInactive
-                                        ? 'text-slate-400'
-                                        : 'text-slate-800'
-                                    }`}
-                                  >
+                                  <p className="truncate font-bold text-slate-800">
                                     {product.name}
                                   </p>
-
-                                  <p className="truncate text-xs text-slate-400">
+                                  <p className="truncate text-[11px] text-slate-400">
                                     {product.category}
+                                    {ingCount > 0 ? ` • ${ingCount} NL` : ''}
                                   </p>
                                 </div>
                               </div>
                             </td>
 
-                            <td className="whitespace-nowrap px-3 py-2.5 text-right text-sm font-bold tabular-nums text-slate-700">
+                            <td className="whitespace-nowrap px-3 py-2 text-right font-extrabold tabular-nums text-[#1766b1]">
                               {formatVND(product.basePrice)}
                             </td>
 
-                            <td className="px-3 py-2.5 text-center">
-                              <span
-                                className={`whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-semibold ${
-                                  isInactive
-                                    ? 'bg-slate-100 text-slate-500'
-                                    : 'bg-emerald-50 text-emerald-700'
-                                }`}
-                              >
-                                {isInactive ? 'Ngừng bán' : 'Đang bán'}
-                              </span>
-                            </td>
-
                             <td
-                              className="whitespace-nowrap px-3 py-2.5 text-right"
+                              className="whitespace-nowrap px-3 py-2 text-right"
                               onClick={(e) => e.stopPropagation()}
                             >
                               <button
                                 type="button"
                                 disabled={deleting || saving}
                                 onClick={() => handleDelete(product)}
-                                title="Xóa vĩnh viễn sản phẩm"
-                                className="rounded-lg p-1.5 text-rose-500 transition hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40"
+                                title="Xóa sản phẩm"
+                                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
                               >
-                                <Trash2 size={16} />
+                                <Trash2 size={15} />
                               </button>
                             </td>
                           </tr>
@@ -922,125 +1232,38 @@ export default function ProductManager({ s, onClose }) {
                       {!products.length && (
                         <tr>
                           <td
-                            colSpan="4"
-                            className="p-8 text-center text-slate-400"
+                            colSpan="3"
+                            className="px-4 py-8 text-center text-xs text-slate-400"
                           >
-                            <div className="flex flex-col items-center gap-2">
-                              <Package
-                                size={28}
-                                className="text-slate-300"
-                              />
-
-                              <span className="text-xs">
-                                Không có sản phẩm phù hợp.
-                              </span>
-                            </div>
+                            Không có sản phẩm phù hợp.
                           </td>
                         </tr>
                       )}
                     </tbody>
                   </table>
                 </div>
-              </div>
-
-              <p className="px-1 text-[11px] text-slate-400">
-                Bấm vào dòng sản phẩm để chỉnh sửa. Sản phẩm đã ngừng bán vẫn có thể được xóa vĩnh viễn.
-              </p>
-            </section>
+              </section>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* DIALOG THÊM NHÓM */}
-      {showCategoryForm && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-4">
-          <form
-            onSubmit={handleAddCategory}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
-          >
-            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-[#1766b1]">
-                  <Folder size={16} />
-                </div>
-
-                <h3 className="text-sm font-bold text-slate-800">
-                  Thêm nhóm thực đơn
-                </h3>
-              </div>
-
-              <button
-                type="button"
-                disabled={savingCategory}
-                onClick={() => {
-                  setShowCategoryForm(false);
-                  setNewCategoryName('');
-                }}
-                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="p-4">
-              <label className={labelClass}>
-                Tên nhóm mới
-
-                <input
-                  autoFocus
-                  required
-                  value={newCategoryName}
-                  onChange={(e) => setNewCategoryName(e.target.value)}
-                  placeholder="Ví dụ: Cà phê, Trà sữa..."
-                  className={inputClass}
-                />
-              </label>
-            </div>
-
-            <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3">
-              <button
-                type="button"
-                disabled={savingCategory}
-                onClick={() => {
-                  setShowCategoryForm(false);
-                  setNewCategoryName('');
-                }}
-                className="rounded-lg border border-slate-200 bg-white px-4 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
-              >
-                Hủy
-              </button>
-
-              <button
-                type="submit"
-                disabled={savingCategory}
-                className="flex items-center gap-1.5 rounded-lg bg-[#1766b1] px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#125493] disabled:opacity-50"
-              >
-                <Plus size={14} />
-                {savingCategory ? 'Đang thêm...' : 'Thêm nhóm'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* DIALOG XÁC NHẬN XÓA */}
       <ConfirmDeleteDialog
         open={!!deleteTarget}
         title={
           isDeletingCategory
-            ? 'Xác nhận xóa vĩnh viễn nhóm thực đơn'
-            : 'Xác nhận xóa vĩnh viễn sản phẩm'
+            ? 'Xác nhận xóa nhóm thực đơn'
+            : 'Xác nhận xóa sản phẩm'
         }
         description={
           isDeletingCategory
-            ? 'Nhóm thực đơn và toàn bộ sản phẩm thuộc nhóm sẽ bị xóa vĩnh viễn khỏi hệ thống. Thao tác này không thể hoàn tác.'
-            : 'Sản phẩm sẽ bị xóa vĩnh viễn khỏi hệ thống và danh sách thực đơn. Thao tác này không thể hoàn tác.'
+            ? 'Nhóm thực đơn và các sản phẩm thuộc nhóm sẽ bị xóa khỏi hệ thống.'
+            : 'Sản phẩm sẽ bị xóa khỏi danh sách thực đơn.'
         }
         itemName={deleteItemName}
         onClose={closeDeleteDialog}
         onConfirm={confirmDelete}
       />
-    </div>
+    </>
   );
 }

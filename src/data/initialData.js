@@ -115,11 +115,6 @@ export const ALL_PRODUCT_ICONS = [
 // DANH SÁCH THỨC UỐNG MẶC ĐỊNH
 // =====================================================
 
-
-// =====================================================
-// DANH SÁCH THỨC UỐNG MẶC ĐỊNH
-// =====================================================
-
 export const INITIAL_MENU = [
   // ==================== CÀ PHÊ ====================
   {
@@ -127,7 +122,7 @@ export const INITIAL_MENU = [
     name: 'Cà phê đen',
     category: 'Cà phê',
     basePrice: 20000,
-    image: '🖤',
+    image: '/images/products/ca-phe-den.png',
     active: true,
   },
   {
@@ -135,7 +130,7 @@ export const INITIAL_MENU = [
     name: 'Cà phê sữa',
     category: 'Cà phê',
     basePrice: 25000,
-    image: '☕',
+    image: '/images/products/ca-phe-sua.png',
     active: true,
   },
   {
@@ -143,7 +138,7 @@ export const INITIAL_MENU = [
     name: 'Bạc xỉu',
     category: 'Cà phê',
     basePrice: 27000,
-    image: '🥛',
+    image: '/images/products/bac-xiu.png',
     active: true,
   },
   {
@@ -151,7 +146,7 @@ export const INITIAL_MENU = [
     name: 'Cà phê muối',
     category: 'Cà phê',
     basePrice: 27000,
-    image: '🧂',
+    image: '/images/products/ca-phe-muoi.png',
     active: true,
   },
 
@@ -161,7 +156,7 @@ export const INITIAL_MENU = [
     name: 'Trà mãng cầu',
     category: 'Trà',
     basePrice: 30000,
-    image: '🍈',
+    image: '/images/products/tra-mang-cau.png',
     active: true,
   },
   {
@@ -169,7 +164,7 @@ export const INITIAL_MENU = [
     name: 'Trà đào',
     category: 'Trà',
     basePrice: 25000,
-    image: '🍑',
+   image: '/images/products/tra-dao.png',
     active: true,
   },
   {
@@ -177,7 +172,7 @@ export const INITIAL_MENU = [
     name: 'Trà vải',
     category: 'Trà',
     basePrice: 25000,
-    image: '🍒',
+    image: '/images/products/tra-vai.png',
     active: true,
   },
   {
@@ -185,7 +180,7 @@ export const INITIAL_MENU = [
     name: 'Trà hạt sen',
     category: 'Trà',
     basePrice: 30000,
-    image: '🪷',
+    image: '/images/products/tra-hat-sen.png',
     active: true,
   },
 
@@ -195,7 +190,7 @@ export const INITIAL_MENU = [
     name: 'Sữa chua đá xay',
     category: 'Sữa Chua',
     basePrice: 30000,
-    image: '🍦',
+    image: '/images/products/sua-chua-da-xay.png',
     active: true,
   },
   {
@@ -203,15 +198,15 @@ export const INITIAL_MENU = [
     name: 'Sữa chua đá xay Việt Quất',
     category: 'Sữa Chua',
     basePrice: 35000,
-    image: '🫐',
+    image: '/images/products/sua-chua-viet-quat.png',
     active: true,
   },
   {
-    id: 'sua-chua-dau',
+    id: 'sua-chua-da-xay-dau',
     name: 'Sữa chua đá xay Dâu',
     category: 'Sữa Chua',
     basePrice: 35000,
-    image: '🍓',
+    image: '/images/products/sua-chua-da-xay-dau.png',
     active: true,
   },
   {
@@ -219,7 +214,7 @@ export const INITIAL_MENU = [
     name: 'Sữa chua cốm & dừa',
     category: 'Sữa Chua',
     basePrice: 35000,
-    image: '🥥',
+    image: '/images/products/sua-chua-com-dua.png',
     active: true,
   },
 
@@ -229,7 +224,7 @@ export const INITIAL_MENU = [
     name: 'Soda 3 tầng',
     category: 'Soda',
     basePrice: 30000,
-    image: '🥤',
+    image: '/images/products/soda-3-tang.png',
     active: true,
   },
 
@@ -237,17 +232,17 @@ export const INITIAL_MENU = [
   {
     id: 'nuoc-ngot',
     name: 'Nước ngọt',
-    category: 'Nước Ngọt - Nước Suối',
+    category: 'Nước ngọt & Suối',
     basePrice: 15000,
-    image: '🥤',
+    image: '/images/products/nuoc-ngot.png',
     active: true,
   },
   {
     id: 'nuoc-suoi',
     name: 'Nước suối',
-    category: 'Nước Ngọt - Nước Suối',
+    category: 'Nước ngọt & Suối',
     basePrice: 10000,
-    image: '💧',
+    image: '/images/products/nuoc-suoi.png',
     active: true,
   },
 ];
