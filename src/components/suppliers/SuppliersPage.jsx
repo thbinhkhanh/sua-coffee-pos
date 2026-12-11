@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Building2, Wallet, TrendingUp, RotateCcw, CreditCard, AlertCircle } from 'lucide-react';
 import { formatVND } from '../../utils/formatters';
@@ -12,17 +11,17 @@ function SummaryCard({ label, value, icon: Icon, tone = 'blue' }) {
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+    <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xs sm:p-4 sm:shadow-sm">
+      <div className="flex items-start justify-between gap-1.5 sm:items-center sm:gap-2">
+        <p className="text-[10px] font-bold uppercase leading-tight tracking-tight text-slate-500 sm:text-xs sm:font-semibold sm:leading-normal sm:tracking-wide">
           {label}
         </p>
-        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${styles[tone]}`}>
-          <Icon size={18} />
+        <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9 ${styles[tone]}`}>
+          <Icon size={15} className="sm:h-[18px] sm:w-[18px]" />
         </div>
       </div>
 
-      <p className="mt-2 text-xl font-bold tabular-nums text-slate-800">
+      <p className="mt-1.5 truncate text-sm font-black tabular-nums tracking-tight text-slate-800 sm:mt-2 sm:text-xl sm:font-bold sm:tracking-normal">
         {formatVND(value)}
       </p>
     </div>
@@ -41,9 +40,9 @@ export default function SuppliersPage({ s }) {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
       {/* Tổng quan công nợ */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         <SummaryCard
           label="Tổng nhập hàng"
           value={totals.p}

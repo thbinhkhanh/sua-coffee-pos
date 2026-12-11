@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import {
   Plus,
@@ -8,7 +7,6 @@ import {
   Settings,
   AlertTriangle,
   Warehouse,
-  TrendingDown,
   CalendarDays,
   Truck,
 } from 'lucide-react';
@@ -35,18 +33,22 @@ function KPI({ icon: Icon, label, value, description, tone = 'blue' }) {
   const style = tones[tone];
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex items-center justify-between gap-3">
-        <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${style.icon}`}>
-          <Icon size={19} />
+    <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xs sm:rounded-2xl sm:p-4 sm:shadow-sm">
+      <div className="flex items-center justify-between gap-1.5 sm:gap-3">
+        <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10 sm:rounded-xl ${style.icon}`}>
+          <Icon size={15} className="sm:h-[19px] sm:w-[19px]" />
         </div>
-        <span className="text-xs font-medium text-slate-400">
+        <span className="hidden truncate text-xs font-medium text-slate-400 sm:inline">
           {description}
         </span>
       </div>
 
-      <p className="mt-3 text-sm font-medium text-slate-500">{label}</p>
-      <p className={`mt-1 text-2xl font-bold ${style.value}`}>{value}</p>
+      <p className="mt-2 truncate text-[10px] font-bold uppercase leading-tight tracking-tight text-slate-500 sm:mt-3 sm:text-sm sm:font-medium sm:normal-case sm:tracking-normal">
+        {label}
+      </p>
+      <p className={`mt-1 truncate text-base font-black tracking-tight sm:text-2xl sm:font-bold ${style.value}`}>
+        {value}
+      </p>
     </div>
   );
 }
@@ -100,7 +102,7 @@ export default function PurchasingPage({ s }) {
 
   return (
     <>
-      <div className="space-y-5 bg-slate-50/50">
+      <div className="space-y-3 bg-slate-50/50 sm:space-y-5">
 
         {/* HEADER */}
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -143,7 +145,7 @@ export default function PurchasingPage({ s }) {
         </div>
 
         {/* TỔNG QUAN */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
           <KPI
             icon={Package}
             label="Tổng nguyên liệu"
