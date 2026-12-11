@@ -125,22 +125,23 @@ export default function Header({
 }) {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
-  const accountMenuRef = useRef(null);
+  const mobileMenuRef = useRef(null);
+  const desktopMenuRef = useRef(null);
 
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (
-        accountMenuRef.current &&
-        !accountMenuRef.current.contains(event.target)
-      ) {
+    const handlePointerDownOutside = (event) => {
+      const clickedInsideMobile = mobileMenuRef.current?.contains(event.target);
+      const clickedInsideDesktop = desktopMenuRef.current?.contains(event.target);
+
+      if (!clickedInsideMobile && !clickedInsideDesktop) {
         setAccountMenuOpen(false);
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('pointerdown', handlePointerDownOutside);
 
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('pointerdown', handlePointerDownOutside);
     };
   }, []);
 
@@ -191,7 +192,7 @@ export default function Header({
 
                 <div className="shrink-0 lg:hidden">
                   <AccountMenuButton
-                    accountMenuRef={accountMenuRef}
+                    accountMenuRef={mobileMenuRef}
                     accountMenuOpen={accountMenuOpen}
                     setAccountMenuOpen={setAccountMenuOpen}
                     user={user}
@@ -219,7 +220,7 @@ export default function Header({
                         title={description}
                         className={`
                           group relative flex shrink-0 items-center gap-2
-                          whitespace-nowrap rounded-xl px-3 py-2
+                          touch-manipulation whitespace-nowrap rounded-xl px-3 py-2
                           transition-all duration-200 sm:gap-2.5 sm:px-3.5 sm:py-2.5
                           ${
                             active
@@ -251,7 +252,7 @@ export default function Header({
 
                 <div className="hidden shrink-0 lg:block">
                   <AccountMenuButton
-                    accountMenuRef={accountMenuRef}
+                    accountMenuRef={desktopMenuRef}
                     accountMenuOpen={accountMenuOpen}
                     setAccountMenuOpen={setAccountMenuOpen}
                     user={user}
@@ -304,7 +305,7 @@ function AccountMenuButton({
         aria-expanded={accountMenuOpen}
         className="
           inline-flex h-11 w-11
-          items-center justify-center
+          touch-manipulation items-center justify-center
           rounded-full
           transition
           hover:scale-105
@@ -361,11 +362,11 @@ function AccountMenuButton({
             type="button"
             onClick={onOpenChangePassword}
             className="
-              flex w-full items-center gap-3
+              flex w-full touch-manipulation items-center gap-3
               bg-gray-50 px-4 py-3
               text-left text-sm
               text-gray-800
-              transition hover:bg-gray-100
+              transition hover:bg-gray-100 active:bg-gray-200
             "
           >
             <Key
@@ -382,11 +383,11 @@ function AccountMenuButton({
               type="button"
               onClick={onLogout}
               className="
-                flex w-full items-center gap-3
+                flex w-full touch-manipulation items-center gap-3
                 bg-gray-50 px-4 py-3
                 text-left text-sm
                 text-gray-800
-                transition hover:bg-gray-100
+                transition hover:bg-gray-100 active:bg-gray-200
               "
             >
               <LogOut
