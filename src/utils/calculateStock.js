@@ -8,12 +8,11 @@ export const calculateStock = ({
   return ingredients.map((ingredient) => {
     let imported = 0;
     let returned = 0;
-    let importedValue = 0;
     let sold = 0;
     let customerReturned = 0;
 
     // ==========================================
-    // 1. TÍNH TỔNG NHẬP VÀ GIÁ TRỊ NHẬP
+    // 1. TÍNH TỔNG NHẬP
     // ==========================================
     purchaseOrders.forEach((po) => {
       po.items?.forEach((item) => {
@@ -23,12 +22,7 @@ export const calculateStock = ({
             item.name === ingredient.name);
 
         if (matches) {
-          const qty = Number(item.qty) || 0;
-          const unitPrice =
-            Number(item.unitPrice ?? ingredient.defaultPrice) || 0;
-
-          imported += qty;
-          importedValue += qty * unitPrice;
+          imported += Number(item.qty) || 0;
         }
       });
     });
@@ -63,8 +57,6 @@ export const calculateStock = ({
       if (order.status !== 'paid') return;
 
       order.items?.forEach((item) => {
-        // Ưu tiên mã nguyên liệu nếu có.
-        // Nếu không có thì đối chiếu tên sản phẩm.
         const matches =
           (item.ingredientId &&
             String(item.ingredientId) === String(ingredient.id)) ||
@@ -87,11 +79,46 @@ export const calculateStock = ({
     });
 
     // ==========================================
-    // 4. GIÁ NHẬP BÌNH QUÂN
+    // 4. LẤY GIÁ NHẬP CỦA PHIẾU MỚI NHẤT
     // ==========================================
+    const ingredientPurchases = [];
+
+    purchaseOrders.forEach((po) => {
+      po.items?.forEach((item, index) => {
+        const matches =
+          String(item.ingredientId || '') === String(ingredient.id) ||
+          (!item.ingredientId &&
+            item.name === ingredient.name);
+
+        if (!matches) return;
+
+        ingredientPurchases.push({
+          poId: String(po.id || ''),
+          date: po.date || '',
+          itemIndex: index,
+          unitPrice: Number(item.unitPrice) || 0,
+        });
+      });
+    });
+
+    // Mã phiếu có định dạng:
+    // PO-YYYYMMDD-HHMMSSmmm
+    // Sắp xếp mã giảm dần để lấy phiếu mới nhất.
+    ingredientPurchases.sort((a, b) => {
+      const dateCompare = String(b.date).localeCompare(
+        String(a.date)
+      );
+
+      if (dateCompare !== 0) return dateCompare;
+
+      return b.poId.localeCompare(a.poId);
+    });
+
+    const latestPurchase = ingredientPurchases[0];
+
     const defaultPrice =
-      imported > 0
-        ? Math.round(importedValue / imported)
+      latestPurchase
+        ? latestPurchase.unitPrice
         : Number(ingredient.defaultPrice) || 0;
 
     // ==========================================
