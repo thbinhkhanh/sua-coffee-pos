@@ -1,4 +1,3 @@
-
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Search,
@@ -11,10 +10,18 @@ import {
   User as UserIcon,
   Calendar,
   RefreshCw,
+  RotateCcw,
   X,
+  AlertTriangle,
+  Trash2,
 } from 'lucide-react';
 import { getApp } from 'firebase/app';
-import { collection, getDocs, getFirestore } from 'firebase/firestore';
+import {
+  collection,
+  getDocs,
+  getFirestore,
+  writeBatch,
+} from 'firebase/firestore';
 
 function getDbInstance() {
   try {
@@ -23,6 +30,29 @@ function getDbInstance() {
     return getFirestore();
   }
 }
+
+// Các collection được giữ lại khi Reset
+const KEEP_COLLECTIONS = [
+  'DANHMUC',
+  'KICHTHUOC',
+  'SANPHAM',
+  'TOPPING',
+];
+
+// Các collection dữ liệu cần xóa
+// Nếu dự án có thêm collection khác, bổ sung tên vào danh sách này.
+const DATA_COLLECTIONS = [
+  'NGUYENLIEU',
+  'NHACUNGCAP',
+  'PHIEUNHAP',
+  'TRAHANG_NCC',
+  'THANHTOAN_NCC',
+  'DONHANG',
+  'TRAHANG_KHACH',
+  'DIEUCHINHKHO',
+  'LICHSU_CHOTCA',
+  'CA_LAM_VIEC',
+];
 
 function formatRegisterDate(value) {
   if (!value) return '—';
@@ -104,6 +134,13 @@ export default function System({
   const [visiblePasswords, setVisiblePasswords] = useState({});
   const [copiedId, setCopiedId] = useState('');
 
+  // Trạng thái Reset
+  const [showResetDialog, setShowResetDialog] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState('');
+  const [resetting, setResetting] = useState(false);
+
+  const username = String(user?.username || '').trim();
+
   const handleClosePage = useCallback(() => {
     if (typeof onBack === 'function') {
       onBack();
@@ -123,14 +160,22 @@ export default function System({
   useEffect(() => {
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
-        handleClosePage();
+        if (showResetDialog && !resetting) {
+          setShowResetDialog(false);
+          setResetConfirmText('');
+          return;
+        }
+
+        if (!showResetDialog) {
+          handleClosePage();
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
 
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleClosePage]);
+  }, [handleClosePage, showResetDialog, resetting]);
 
   const fetchAllUsers = useCallback(
     async (notify = false) => {
@@ -249,6 +294,84 @@ export default function System({
     }
   };
 
+  // =====================================================
+  // RESET TOÀN BỘ DỮ LIỆU CỦA TÀI KHOẢN ĐANG ĐĂNG NHẬP
+  // =====================================================
+  const handleResetAccountData = async () => {
+    if (!username) {
+      showToast?.(
+        'Không xác định được tài khoản đang đăng nhập',
+        'error'
+      );
+      return;
+    }
+
+    if (resetConfirmText.trim().toUpperCase() !== 'RESET') {
+      showToast?.('Vui lòng nhập chính xác RESET để xác nhận', 'error');
+      return;
+    }
+
+    try {
+      setResetting(true);
+
+      const db = getDbInstance();
+
+      let totalDeleted = 0;
+
+      // Chỉ thao tác bên trong USERS/{username}
+      // Không xóa document USERS/{username}.
+      for (const collectionName of DATA_COLLECTIONS) {
+        const targetCollection = collection(
+          db,
+          'USERS',
+          username,
+          collectionName
+        );
+
+        const snapshot = await getDocs(targetCollection);
+
+        if (snapshot.empty) continue;
+
+        // Firestore giới hạn tối đa 500 thao tác / batch.
+        // Dùng 450 để có khoảng an toàn.
+        const docs = snapshot.docs;
+
+        for (let i = 0; i < docs.length; i += 450) {
+          const batch = writeBatch(db);
+          const currentChunk = docs.slice(i, i + 450);
+
+          currentChunk.forEach((document) => {
+            batch.delete(document.ref);
+          });
+
+          await batch.commit();
+
+          totalDeleted += currentChunk.length;
+        }
+      }
+
+      setShowResetDialog(false);
+      setResetConfirmText('');
+
+      showToast?.(
+        `Đã Reset dữ liệu. Xóa ${totalDeleted} bản ghi.`,
+        'success'
+      );
+
+      // Làm mới danh sách tài khoản sau khi Reset
+      await fetchAllUsers(false);
+    } catch (error) {
+      console.error('Lỗi Reset dữ liệu tài khoản:', error);
+
+      showToast?.(
+        'Không thể Reset dữ liệu. Vui lòng kiểm tra quyền Firestore và thử lại.',
+        'error'
+      );
+    } finally {
+      setResetting(false);
+    }
+  };
+
   const filteredUsers = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
 
@@ -297,9 +420,11 @@ export default function System({
     const rawPassword = getPasswordValue(item);
 
     return (
-      <div className={`flex min-w-0 items-center gap-1.5 ${
-        compact ? 'w-full' : ''
-      }`}>
+      <div
+        className={`flex min-w-0 items-center gap-1.5 ${
+          compact ? 'w-full' : ''
+        }`}
+      >
         <span className="min-w-0 flex-1 break-all font-mono text-xs font-medium text-slate-700 sm:text-sm">
           {rawPassword
             ? isVisible
@@ -369,6 +494,21 @@ export default function System({
                 </span>
               )}
 
+              {/* NÚT RESET */}
+              <button
+                type="button"
+                onClick={() => {
+                  setResetConfirmText('');
+                  setShowResetDialog(true);
+                }}
+                disabled={resetting || !username}
+                title="Reset dữ liệu tài khoản đang đăng nhập"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 text-xs font-bold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 sm:px-3"
+              >
+                <RotateCcw size={14} />
+                <span>Reset</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => fetchAllUsers(true)}
@@ -399,7 +539,8 @@ export default function System({
             <div className="flex min-w-0 items-center gap-2 text-xs text-slate-600">
               <ShieldCheck size={15} className="shrink-0 text-[#1766b1]" />
               <span className="truncate">
-                Admin: <strong className="text-slate-800">
+                Admin:{' '}
+                <strong className="text-slate-800">
                   {user?.hoVaTen || user?.name || user?.username || 'Admin'}
                 </strong>
               </span>
@@ -417,7 +558,7 @@ export default function System({
             </div>
           )}
 
-          {/* THỐNG KÊ - KHÔNG TÁCH CARD */}
+          {/* THỐNG KÊ */}
           <div className="grid grid-cols-3 divide-x divide-slate-200 border-b border-slate-100 px-2 py-3 sm:px-5 sm:py-4">
             <div className="flex min-w-0 items-center justify-center gap-1.5 px-1 sm:gap-3">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#1766b1] sm:h-10 sm:w-10">
@@ -468,7 +609,6 @@ export default function System({
           {/* TÌM KIẾM VÀ LỌC */}
           <div className="border-b border-slate-100 px-3 py-3 sm:px-5 sm:py-4">
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-
               <div className="relative min-w-0 flex-1">
                 <Search
                   size={16}
@@ -479,8 +619,8 @@ export default function System({
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Tìm tài khoản, họ tên, ngày đăng ký..."
-                  className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#1766b1] focus:bg-white sm:text-sm"
+                  placeholder="Tìm theo tài khoản, họ tên, vai trò..."
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs text-slate-800 outline-none transition focus:border-[#1766b1] focus:bg-white sm:text-sm"
                 />
               </div>
 
@@ -561,7 +701,10 @@ export default function System({
                   );
 
                   return (
-                    <div key={rowKey} className="space-y-2.5 px-3 py-3 sm:px-5">
+                    <div
+                      key={rowKey}
+                      className="space-y-2.5 px-3 py-3 sm:px-5"
+                    >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="break-all text-sm font-extrabold text-slate-900">
@@ -581,11 +724,13 @@ export default function System({
                           </p>
                         </div>
 
-                        <span className={`shrink-0 rounded-md px-2 py-1 text-[10px] font-bold uppercase ${
-                          admin
-                            ? 'bg-blue-50 text-[#1766b1]'
-                            : 'bg-slate-100 text-slate-600'
-                        }`}>
+                        <span
+                          className={`shrink-0 rounded-md px-2 py-1 text-[10px] font-bold uppercase ${
+                            admin
+                              ? 'bg-blue-50 text-[#1766b1]'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
                           {admin ? 'Admin' : 'User'}
                         </span>
                       </div>
@@ -637,13 +782,19 @@ export default function System({
                 <tbody className="divide-y divide-slate-100 text-sm">
                   {loading && usersList.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-10 text-center text-xs text-slate-500">
+                      <td
+                        colSpan={5}
+                        className="px-4 py-10 text-center text-xs text-slate-500"
+                      >
                         Đang tải danh sách tài khoản...
                       </td>
                     </tr>
                   ) : filteredUsers.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-10 text-center text-xs text-slate-500">
+                      <td
+                        colSpan={5}
+                        className="px-4 py-10 text-center text-xs text-slate-500"
+                      >
                         Không tìm thấy tài khoản nào phù hợp.
                       </td>
                     </tr>
@@ -682,11 +833,13 @@ export default function System({
                           </td>
 
                           <td className="px-4 py-3">
-                            <span className={`inline-flex rounded-md px-2 py-1 text-[10px] font-bold uppercase ${
-                              admin
-                                ? 'bg-blue-50 text-[#1766b1]'
-                                : 'bg-slate-100 text-slate-600'
-                            }`}>
+                            <span
+                              className={`inline-flex rounded-md px-2 py-1 text-[10px] font-bold uppercase ${
+                                admin
+                                  ? 'bg-blue-50 text-[#1766b1]'
+                                  : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
                               {admin ? 'Admin' : 'User'}
                             </span>
                           </td>
@@ -707,7 +860,7 @@ export default function System({
             </div>
           </div>
 
-          {/* FOOTER - VẪN TRONG CARD CHUNG */}
+          {/* FOOTER */}
           <div className="flex flex-col gap-1 border-t border-slate-100 bg-slate-50/70 px-3 py-3 text-[10px] text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:text-xs">
             <span>
               Tổng cộng{' '}
@@ -725,6 +878,149 @@ export default function System({
           </div>
         </div>
       </div>
+
+      {/* =================================================
+          MODAL XÁC NHẬN RESET
+      ================================================= */}
+      {showResetDialog && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-[2px]"
+          onMouseDown={(event) => {
+            if (
+              event.target === event.currentTarget &&
+              !resetting
+            ) {
+              setShowResetDialog(false);
+              setResetConfirmText('');
+            }
+          }}
+        >
+          <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center gap-3 border-b border-red-100 bg-red-50 px-4 py-4 sm:px-5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600">
+                <AlertTriangle size={21} />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <h3 className="text-base font-extrabold text-red-700">
+                  Reset dữ liệu tài khoản
+                </h3>
+                <p className="mt-0.5 text-xs text-red-600">
+                  Thao tác này không thể hoàn tác.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (resetting) return;
+                  setShowResetDialog(false);
+                  setResetConfirmText('');
+                }}
+                disabled={resetting}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-white hover:text-slate-800 disabled:opacity-50"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="space-y-4 px-4 py-4 sm:px-5">
+              <div>
+                <p className="text-sm text-slate-700">
+                  Bạn đang chuẩn bị xóa dữ liệu của tài khoản:
+                </p>
+
+                <p className="mt-1 break-all rounded-lg bg-slate-100 px-3 py-2 text-sm font-extrabold text-slate-900">
+                  {username || 'Không xác định'}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <p className="mb-2 text-xs font-bold text-slate-700">
+                  Các dữ liệu sẽ được xóa
+                </p>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {DATA_COLLECTIONS.map((name) => (
+                    <span
+                      key={name}
+                      className="rounded-md border border-red-100 bg-white px-2 py-1 text-[10px] font-semibold text-red-600"
+                    >
+                      {name}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="mt-3 border-t border-slate-200 pt-3">
+                  <p className="mb-2 text-xs font-bold text-emerald-700">
+                    Các dữ liệu được giữ nguyên
+                  </p>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {KEEP_COLLECTIONS.map((name) => (
+                      <span
+                        key={name}
+                        className="rounded-md border border-emerald-100 bg-white px-2 py-1 text-[10px] font-semibold text-emerald-700"
+                      >
+                        {name}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="reset-confirm-input"
+                  className="mb-1.5 block text-xs font-bold text-slate-700"
+                >
+                  Nhập <span className="font-mono text-red-600">RESET</span> để xác nhận
+                </label>
+
+                <input
+                  id="reset-confirm-input"
+                  type="text"
+                  value={resetConfirmText}
+                  onChange={(e) => setResetConfirmText(e.target.value)}
+                  disabled={resetting}
+                  placeholder="Nhập RESET để xác nhận"
+                  autoComplete="off"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-900 outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-500/20 disabled:bg-slate-100"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (resetting) return;
+                    setShowResetDialog(false);
+                    setResetConfirmText('');
+                  }}
+                  disabled={resetting}
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 sm:text-sm"
+                >
+                  Hủy
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleResetAccountData}
+                  disabled={
+                    resetting ||
+                    !username ||
+                    resetConfirmText.trim().toUpperCase() !== 'RESET'
+                  }
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-red-300 sm:text-sm"
+                >
+                  <Trash2 size={15} />
+                  <span>{resetting ? 'Đang reset...' : 'Xác nhận'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
