@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 
 import {
@@ -16,18 +15,20 @@ import DeleteOrderDialog from '../../dialogs/DeleteOrderDialog';
 
 function KPI({ label, value, tone, Icon }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+    <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xs transition hover:shadow-md sm:rounded-2xl sm:p-4 sm:shadow-sm">
+      <div className="flex items-start justify-between gap-1.5 sm:items-center sm:gap-3">
+        <p className="text-[10px] font-bold uppercase leading-tight tracking-tight text-slate-500 sm:text-xs sm:font-semibold sm:leading-normal sm:tracking-wide">
           {label}
         </p>
 
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-[#1766b1]">
+        <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#1766b1] sm:flex">
           <Icon size={19} />
         </div>
       </div>
 
-      <p className={`mt-2 text-xl font-extrabold tracking-tight sm:text-2xl ${tone}`}>
+      <p
+        className={`mt-1.5 truncate text-sm font-black tracking-tight sm:mt-2 sm:text-2xl sm:font-extrabold ${tone}`}
+      >
         {value}
       </p>
     </div>
@@ -120,10 +121,10 @@ export default function OrdersPage({ s }) {
 
   return (
     <>
-      <div className="space-y-5">
+      <div className="space-y-3 sm:space-y-5">
 
         {/* KPI DOANH THU */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
           <KPI
             label="Doanh thu gộp"
             value={formatVND(metrics.grossSales)}
@@ -132,14 +133,14 @@ export default function OrdersPage({ s }) {
           />
 
           <KPI
-            label="Tổng hoàn trả khách hàng"
+            label="Hoàn trả khách"
             value={`-${formatVND(metrics.totalCustomerRefunds)}`}
             tone="text-rose-600"
             Icon={RotateCcw}
           />
 
           <KPI
-            label="Doanh thu thuần thực tế"
+            label="Doanh thu thuần"
             value={formatVND(metrics.netSales)}
             tone="text-emerald-700"
             Icon={Wallet}

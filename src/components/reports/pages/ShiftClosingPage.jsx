@@ -108,7 +108,7 @@ export default function ShiftClosingPage({ s }) {
           nhà cung cấp từ két ca
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3">
           <label className="text-sm font-semibold text-slate-600">
             Tiền đầu ca (VNĐ)
             <MoneyInput

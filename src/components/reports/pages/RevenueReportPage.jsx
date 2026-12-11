@@ -609,7 +609,7 @@ export default function RevenueReportPage({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
           <CardStat
             title="Doanh thu thực nhận"
             value={stats.netSales}
@@ -650,7 +650,7 @@ export default function RevenueReportPage({
           Phân tích thanh toán
         </h2>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
           <CardStat
             title="Tiền mặt thu vào"
             value={stats.cashSales}
@@ -686,7 +686,7 @@ export default function RevenueReportPage({
       </section>
 
       {/* THÔNG TIN GIAO DỊCH */}
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex items-center gap-2 text-slate-500">
             <Receipt size={17} />

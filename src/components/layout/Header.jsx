@@ -9,9 +9,11 @@ import {
   ChevronRight,
   Key,
   LogOut,
+  Settings,
 } from 'lucide-react';
 
 import ChangePasswordDialog from '../../dialogs/ChangePasswordDialog';
+import SystemPage from '../../pages/System';
 
 const tabs = [
   {
@@ -121,10 +123,12 @@ export default function Header({
   user,
   onLogout,
   onChangePassword,
+  onOpenSystem,
   showToast,
 }) {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const [systemOpen, setSystemOpen] = useState(false);
   const mobileMenuRef = useRef(null);
   const desktopMenuRef = useRef(null);
 
@@ -145,6 +149,15 @@ export default function Header({
     };
   }, []);
 
+  const admin = isAdminUser(user);
+
+  const handleOpenSystem = () => {
+    if (!admin) return;
+    setAccountMenuOpen(false);
+    setSystemOpen(true);
+    onOpenSystem?.();
+  };
+
   const handleOpenChangePassword = () => {
     setAccountMenuOpen(false);
     setChangePasswordOpen(true);
@@ -155,8 +168,6 @@ export default function Header({
     setAccountMenuOpen(false);
     onLogout?.();
   };
-
-  const admin = isAdminUser(user);
 
   return (
     <>
@@ -197,6 +208,7 @@ export default function Header({
                     setAccountMenuOpen={setAccountMenuOpen}
                     user={user}
                     isAdmin={admin}
+                    onOpenSystem={handleOpenSystem}
                     onOpenChangePassword={handleOpenChangePassword}
                     onLogout={handleLogout}
                   />
@@ -216,7 +228,10 @@ export default function Header({
                       <button
                         key={id}
                         type="button"
-                        onClick={() => setActiveTab(id)}
+                        onClick={() => {
+                          setSystemOpen(false);
+                          setActiveTab(id);
+                        }}
                         title={description}
                         className={`
                           group relative flex shrink-0 items-center gap-2
@@ -257,6 +272,7 @@ export default function Header({
                     setAccountMenuOpen={setAccountMenuOpen}
                     user={user}
                     isAdmin={admin}
+                    onOpenSystem={handleOpenSystem}
                     onOpenChangePassword={handleOpenChangePassword}
                     onLogout={handleLogout}
                   />
@@ -268,6 +284,16 @@ export default function Header({
           <div className="h-1 bg-gradient-to-r from-sky-300 via-blue-400 to-cyan-300" />
         </div>
       </header>
+
+      {admin && systemOpen && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-white">
+          <SystemPage
+            user={user}
+            showToast={showToast}
+            onBack={() => setSystemOpen(false)}
+          />
+        </div>
+      )}
 
       <ChangePasswordDialog
         open={changePasswordOpen}
@@ -286,6 +312,7 @@ function AccountMenuButton({
   setAccountMenuOpen,
   user,
   isAdmin,
+  onOpenSystem,
   onOpenChangePassword,
   onLogout,
 }) {
@@ -357,6 +384,28 @@ function AccountMenuButton({
               </span>
             </div>
           </div>
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={onOpenSystem}
+              className="
+                flex w-full touch-manipulation items-center gap-3
+                border-b border-gray-200 bg-gray-50 px-4 py-3
+                text-left text-sm
+                text-gray-800
+                transition hover:bg-gray-100 active:bg-gray-200
+              "
+            >
+              <Settings
+                size={19}
+                strokeWidth={2.2}
+                className="shrink-0 text-amber-600"
+              />
+
+              <span className="whitespace-nowrap">System</span>
+            </button>
+          )}
 
           <button
             type="button"
