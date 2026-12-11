@@ -136,7 +136,7 @@ export default function PurchasingPage({ s }) {
                 className="inline-flex items-center gap-2 rounded-xl bg-[#1766b1] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#123b70]"
               >
                 <Plus size={18} />
-                Tạo phiếu nhập hàng
+                Nhập hàng
               </button>
             </div>
           </div>
