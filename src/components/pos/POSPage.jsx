@@ -417,34 +417,20 @@ export default function POSPage({ s }) {
                 key={item.id}
                 type="button"
                 onClick={() => s.openCustomizeModal(item)}
-                className="group relative flex min-w-0 flex-col rounded-xl bg-white p-2.5 text-left shadow-2xs ring-1 ring-slate-200/70 transition hover:-translate-y-0.5 hover:ring-[#1766b1]"
+                className="group flex min-w-0 flex-col items-center rounded-xl bg-white p-2.5 text-center shadow-2xs ring-1 ring-slate-200/70 transition hover:-translate-y-0.5 hover:ring-[#1766b1]"
               >
-                <div className="relative w-full">
+                <div className="w-full">
                   {renderProductImage(item.image, item.name, 'product')}
-
-                  <span className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-[#1766b1] shadow-xs ring-1 ring-slate-200/60 transition group-hover:bg-[#1766b1] group-hover:text-white">
-                    <Plus size={15} strokeWidth={2.5} />
-                  </span>
                 </div>
 
-                <div className="flex w-full flex-1 flex-col">
-                  <span className="mb-1 w-fit max-w-full truncate rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
-                    {item.category}
-                  </span>
-
-                  <h3 className="mb-1.5 line-clamp-2 min-h-[34px] text-xs font-bold leading-[17px] text-slate-800 transition-colors group-hover:text-[#1766b1] sm:text-[13px]">
+                <div className="flex w-full flex-1 flex-col items-center justify-center pt-0.5">
+                  <h3 className="line-clamp-2 w-full text-center text-sm font-bold leading-snug text-slate-800 transition-colors group-hover:text-[#1766b1] sm:text-base">
                     {item.name}
                   </h3>
 
-                  <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-2">
-                    <span className="text-xs font-extrabold tabular-nums text-[#1766b1] sm:text-sm">
-                      {formatVND(item.basePrice)}
-                    </span>
-
-                    <span className="text-[11px] font-semibold text-slate-400 group-hover:text-[#1766b1]">
-                      + Chọn
-                    </span>
-                  </div>
+                  <span className="mt-1.5 w-full text-center text-xs font-extrabold tabular-nums text-[#1766b1] sm:text-sm">
+                    {formatVND(item.basePrice)}
+                  </span>
                 </div>
               </button>
             ))}

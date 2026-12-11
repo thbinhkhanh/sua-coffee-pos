@@ -926,7 +926,7 @@ export default function Auth({ onLogin }) {
                         onChange={(e) =>
                           setHoVaTen(e.target.value)
                         }
-                        placeholder="Ví dụ: Sưa Coffee"
+                         placeholder="Ví dụ: Thái Phạm"
                         autoComplete="organization"
                         required
                         sx={fieldSx}

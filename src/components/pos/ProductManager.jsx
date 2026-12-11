@@ -10,9 +10,7 @@ import {
   Tag,
   Check,
   Image as ImageIcon,
-  ChevronDown,
-  ChevronUp,
-  Layers,
+  Smile,
 } from 'lucide-react';
 
 import { formatVND } from '../../utils/formatters';
@@ -23,11 +21,10 @@ const EMPTY_PRODUCT = {
   category: '',
   basePrice: 0,
   image: '☕',
-  ingredients: [],
 };
 
 // =====================================================
-// DANH SÁCH ẢNH SẢN PHẨM (CHỈ LẤY TỪ /src/assets/)
+// DANH SÁCH ẢNH SẢN PHẨM (CHỈ LẤY TỪ /src/assets/images/products/)
 // =====================================================
 const imageModules = import.meta.glob(
   '/src/assets/images/products/*.{png,jpg,jpeg,webp,svg}',
@@ -38,22 +35,30 @@ const imageModules = import.meta.glob(
   }
 );
 
-const PRODUCT_IMAGES = Object.entries(imageModules).map(([path, src]) => {
-  const fileName = path.split('/').pop() || '';
-  const name = fileName.replace(/\.[^/.]+$/, '');
+const PRODUCT_IMAGES = Object.entries(imageModules)
+  .map(([path, src]) => {
+    const fileName = path.split('/').pop() || '';
+    const rawName = fileName.replace(/\.[^/.]+$/, '');
+    const label = rawName
+      .replace(/[-_]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
 
-  return {
-    id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-    name,
-    fileName,
-    src,
-  };
-});
+    return {
+      id: rawName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      name: rawName,
+      label: label || fileName,
+      fileName,
+      src,
+    };
+  })
+  .sort((a, b) => a.label.localeCompare(b.label, 'vi'));
 
 const ASSET_IMAGE_LOOKUP = PRODUCT_IMAGES.reduce((acc, item) => {
   acc[item.src.toLowerCase()] = item.src;
   acc[item.fileName.toLowerCase()] = item.src;
   acc[item.name.toLowerCase()] = item.src;
+  acc[item.label.toLowerCase()] = item.src;
   acc[`/src/assets/images/products/${item.fileName}`.toLowerCase()] = item.src;
   acc[`/images/products/${item.fileName}`.toLowerCase()] = item.src;
   return acc;
@@ -63,6 +68,14 @@ const resolveAssetImage = (value) => {
   if (typeof value !== 'string') return '';
   const trimmed = value.trim();
   if (!trimmed) return '';
+
+  if (
+    /^https?:\/\//i.test(trimmed) ||
+    /^data:image\//i.test(trimmed) ||
+    /^blob:/i.test(trimmed)
+  ) {
+    return trimmed;
+  }
 
   const lower = trimmed.toLowerCase();
   if (ASSET_IMAGE_LOOKUP[lower]) {
@@ -76,6 +89,10 @@ const resolveAssetImage = (value) => {
   }
   if (ASSET_IMAGE_LOOKUP[baseName]) {
     return ASSET_IMAGE_LOOKUP[baseName];
+  }
+
+  if (trimmed.startsWith('/')) {
+    return trimmed;
   }
 
   return '';
@@ -101,7 +118,7 @@ const compareCategory = (value) =>
     .toLowerCase();
 
 // =====================================================
-// HIỂN THỊ ẢNH TỪ ASSETS HOẶC BIỂU TƯỢNG SẢN PHẨM
+// HIỂN THỊ ẢNH HOẶC BIỂU TƯỢNG SẢN PHẨM
 // =====================================================
 function ProductVisual({ value, className = '' }) {
   const [imageError, setImageError] = useState(false);
@@ -146,12 +163,10 @@ export default function ProductManager({ s, onClose }) {
   const [editingId, setEditingId] = useState(null);
 
   const [keyword, setKeyword] = useState('');
-  const [iconKeyword, setIconKeyword] = useState('');
-  const [imageKeyword, setImageKeyword] = useState('');
-  const [isIconExpanded, setIsIconExpanded] = useState(false);
-
-  const [selectedMaterialId, setSelectedMaterialId] = useState('');
-  const [materialQty, setMaterialQty] = useState(1);
+  const [mediaTab, setMediaTab] = useState(
+    PRODUCT_IMAGES.length > 0 ? 'images' : 'icons'
+  );
+  const [mediaKeyword, setMediaKeyword] = useState('');
 
   const [saving, setSaving] = useState(false);
   const [savingCategory, setSavingCategory] = useState(false);
@@ -182,10 +197,6 @@ export default function ProductManager({ s, onClose }) {
     setLocalProducts(s.menu || []);
   }, [s.menu]);
 
-  const materials = useMemo(() => {
-    return s.materials || s.inventory || [];
-  }, [s.materials, s.inventory]);
-
   const categories = useMemo(() => {
     return (localCategories || [])
       .filter((item) => item && item.active !== false)
@@ -215,18 +226,18 @@ export default function ProductManager({ s, onClose }) {
   }, [localProducts, keyword]);
 
   const filteredProductImages = useMemo(() => {
-    const search = imageKeyword.trim().toLowerCase();
+    const search = mediaKeyword.trim().toLowerCase();
 
     if (!search) return PRODUCT_IMAGES;
 
     return PRODUCT_IMAGES.filter((item) =>
-      item.name.toLowerCase().includes(search)
+      `${item.label} ${item.fileName}`.toLowerCase().includes(search)
     );
-  }, [imageKeyword]);
+  }, [mediaKeyword]);
 
   const filteredIconGroups = useMemo(() => {
     const groups = s.ICON_BANK || [];
-    const search = iconKeyword.trim().toLowerCase();
+    const search = mediaKeyword.trim().toLowerCase();
 
     if (!search) return groups;
 
@@ -238,21 +249,16 @@ export default function ProductManager({ s, onClose }) {
         ),
       }))
       .filter((group) => group.icons.length);
-  }, [s.ICON_BANK, iconKeyword]);
+  }, [s.ICON_BANK, mediaKeyword]);
 
   const resetForm = () => {
     setForm({
       ...EMPTY_PRODUCT,
       category: categories[0] || 'Khác',
-      ingredients: [],
     });
 
     setEditingId(null);
-    setIconKeyword('');
-    setImageKeyword('');
-    setIsIconExpanded(false);
-    setSelectedMaterialId('');
-    setMaterialQty(1);
+    setMediaKeyword('');
   };
 
   const handleEdit = (product) => {
@@ -267,67 +273,10 @@ export default function ProductManager({ s, onClose }) {
       category: product.category || 'Khác',
       basePrice: product.basePrice ?? 0,
       image: matchedAsset || product.image || '☕',
-      ingredients: Array.isArray(product.ingredients)
-        ? product.ingredients
-        : [],
     });
 
-    setIconKeyword('');
-    setImageKeyword('');
-  };
-
-  const handleAddIngredient = () => {
-    const qty = Number(materialQty);
-    if (!selectedMaterialId || !Number.isFinite(qty) || qty <= 0) {
-      s.showToast?.('Chọn nguyên liệu và nhập số lượng lớn hơn 0!', 'error');
-      return;
-    }
-
-    const mat = materials.find(
-      (m) => String(m.id) === String(selectedMaterialId)
-    );
-    if (!mat) return;
-
-    setForm((prev) => {
-      const current = Array.isArray(prev.ingredients) ? prev.ingredients : [];
-      const existingIndex = current.findIndex(
-        (item) => String(item.materialId) === String(mat.id)
-      );
-
-      if (existingIndex >= 0) {
-        const updated = [...current];
-        updated[existingIndex] = {
-          ...updated[existingIndex],
-          qty: Number(updated[existingIndex].qty || 0) + qty,
-        };
-        return { ...prev, ingredients: updated };
-      }
-
-      return {
-        ...prev,
-        ingredients: [
-          ...current,
-          {
-            materialId: mat.id,
-            materialName: mat.name,
-            unit: mat.unit || '',
-            qty,
-          },
-        ],
-      };
-    });
-
-    setSelectedMaterialId('');
-    setMaterialQty(1);
-  };
-
-  const handleRemoveIngredient = (materialId) => {
-    setForm((prev) => ({
-      ...prev,
-      ingredients: (prev.ingredients || []).filter(
-        (item) => String(item.materialId) !== String(materialId)
-      ),
-    }));
+    setMediaTab(matchedAsset ? 'images' : 'icons');
+    setMediaKeyword('');
   };
 
   const handleSave = (e) => {
@@ -362,7 +311,6 @@ export default function ProductManager({ s, onClose }) {
       category: form.category,
       basePrice: Number(form.basePrice),
       image: matchedAsset || form.image || '☕',
-      ingredients: Array.isArray(form.ingredients) ? form.ingredients : [],
     };
 
     const isEditing = Boolean(editingId);
@@ -610,10 +558,12 @@ export default function ProductManager({ s, onClose }) {
     ? deleteTarget?.item || ''
     : deleteTarget?.item?.name || '';
 
+  const activeAssetUrl = resolveAssetImage(form.image);
+
   return (
     <>
       <div
-        className="fixed inset-0 z-[100] flex items-end justify-center overflow-hidden bg-slate-950/60 backdrop-blur-[1px] sm:items-center sm:p-3"
+        className="fixed inset-0 z-[100] flex w-screen max-w-[100vw] items-end justify-center overflow-hidden bg-slate-950/60 backdrop-blur-[1px] sm:items-center sm:p-3"
         onMouseDown={(e) => {
           if (
             e.target === e.currentTarget &&
@@ -628,13 +578,13 @@ export default function ProductManager({ s, onClose }) {
           role="dialog"
           aria-modal="true"
           aria-label="Quản lý thực đơn"
-          className="flex h-[95dvh] w-full min-w-0 max-w-5xl flex-col overflow-hidden rounded-t-2xl bg-slate-50 shadow-2xl sm:h-[92dvh] sm:rounded-2xl"
+          className="flex h-[95dvh] w-full max-w-[100vw] min-w-0 flex-col overflow-hidden overflow-x-hidden rounded-t-2xl bg-slate-50 shadow-2xl sm:h-[92dvh] sm:max-w-6xl sm:rounded-2xl"
           style={{
             paddingBottom: 'env(safe-area-inset-bottom)',
           }}
         >
           {/* HEADER */}
-          <header className="flex shrink-0 items-center justify-between gap-2.5 border-b border-slate-200/80 bg-white px-3.5 py-2.5">
+          <header className="flex w-full max-w-full shrink-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-3 py-2.5 sm:px-4">
             <div className="flex min-w-0 items-center gap-2.5">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#1766b1]">
                 <Package size={17} />
@@ -645,7 +595,7 @@ export default function ProductManager({ s, onClose }) {
                   Quản lý thực đơn
                 </h2>
                 <p className="truncate text-[11px] text-slate-400">
-                  Nhóm thực đơn, định mức nguyên liệu &amp; danh sách sản phẩm POS
+                  Nhóm thực đơn &amp; danh sách sản phẩm POS
                 </p>
               </div>
             </div>
@@ -662,14 +612,14 @@ export default function ProductManager({ s, onClose }) {
           </header>
 
           {/* BODY */}
-          <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overflow-x-hidden p-2.5 sm:p-3">
+          <div className="flex min-h-0 w-full max-w-full flex-1 flex-col gap-2.5 overflow-y-auto overflow-x-hidden p-2.5 sm:p-3">
 
             {/* NHÓM THỰC ĐƠN */}
-            <section className="shrink-0 min-w-0 rounded-xl bg-white p-2 shadow-sm ring-1 ring-slate-200/70">
+            <section className="w-full max-w-full shrink-0 min-w-0 overflow-hidden rounded-xl bg-white p-2 shadow-sm ring-1 ring-slate-200/70">
               {showCategoryForm && (
                 <form
                   onSubmit={handleAddCategory}
-                  className="mb-1.5 flex items-center gap-1.5 rounded-lg bg-blue-50/80 p-1.5 ring-1 ring-blue-200"
+                  className="mb-1.5 flex w-full max-w-full items-center gap-1.5 rounded-lg bg-blue-50/80 p-1.5 ring-1 ring-blue-200"
                 >
                   <input
                     autoFocus
@@ -692,8 +642,8 @@ export default function ProductManager({ s, onClose }) {
                 </form>
               )}
 
-              <div className="flex min-w-0 items-center gap-1.5">
-                <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
+              <div className="flex w-full max-w-full min-w-0 items-center gap-1.5">
+                <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5">
                   {categories.length > 0 ? (
                     categories.map((category) => {
                       const categoryName =
@@ -719,7 +669,7 @@ export default function ProductManager({ s, onClose }) {
                               : 'border-slate-200 bg-slate-50 text-slate-700'
                           }`}
                         >
-                          <span className="max-w-[160px] truncate">
+                          <span className="max-w-[120px] truncate sm:max-w-[160px]">
                             {categoryName}
                           </span>
 
@@ -730,7 +680,7 @@ export default function ProductManager({ s, onClose }) {
                               handleDeleteCategory(categoryName);
                             }}
                             disabled={deleting}
-                            className="flex h-5 w-5 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                           >
                             <X size={12} />
                           </button>
@@ -738,7 +688,7 @@ export default function ProductManager({ s, onClose }) {
                       );
                     })
                   ) : (
-                    <span className="text-xs text-slate-400">
+                    <span className="truncate text-xs text-slate-400">
                       Chưa có nhóm thực đơn nào.
                     </span>
                   )}
@@ -750,7 +700,7 @@ export default function ProductManager({ s, onClose }) {
                     setNewCategoryName('');
                     setShowCategoryForm((prev) => !prev);
                   }}
-                  className="flex h-7 shrink-0 items-center gap-1 rounded-lg bg-[#1766b1] px-2.5 text-xs font-bold text-white"
+                  className="flex h-7 shrink-0 items-center gap-1 rounded-lg bg-[#1766b1] px-2 text-xs font-bold text-white sm:px-2.5"
                 >
                   <Plus size={13} />
                   {showCategoryForm ? 'Đóng' : 'Thêm nhóm'}
@@ -759,15 +709,15 @@ export default function ProductManager({ s, onClose }) {
             </section>
 
             {/* FORM VÀ DANH SÁCH */}
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 lg:flex-row lg:items-stretch">
+            <div className="flex min-h-0 w-full max-w-full min-w-0 flex-1 flex-col gap-2.5 lg:flex-row lg:items-stretch">
 
               {/* FORM SẢN PHẨM */}
               <form
                 onSubmit={handleSave}
-                className="flex min-h-0 w-full min-w-0 flex-col justify-between gap-2.5 rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70 lg:w-[400px] lg:shrink-0 xl:w-[430px]"
+                className="flex min-h-0 w-full max-w-full min-w-0 flex-col justify-between gap-2.5 overflow-x-hidden rounded-xl bg-white p-2.5 shadow-sm ring-1 ring-slate-200/70 sm:p-3 lg:w-[460px] lg:shrink-0 xl:w-[500px]"
               >
-                <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-0.5">
-                  <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                <div className="flex min-h-0 w-full max-w-full flex-1 flex-col gap-2.5 overflow-y-auto overflow-x-hidden pr-0.5">
+                  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-100 pb-2">
                     <div className="flex min-w-0 items-center gap-2">
                       <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#1766b1]">
                         <Tag size={15} />
@@ -800,7 +750,7 @@ export default function ProductManager({ s, onClose }) {
                   </div>
 
                   {/* NHÓM THỰC ĐƠN */}
-                  <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex w-full max-w-full shrink-0 min-w-0 flex-wrap items-center gap-1.5 sm:flex-nowrap sm:gap-2.5">
                     <span className={`${labelClass} shrink-0 normal-case`}>
                       Nhóm thực đơn
                     </span>
@@ -826,7 +776,7 @@ export default function ProductManager({ s, onClose }) {
                   </div>
 
                   {/* TÊN SẢN PHẨM VÀ GIÁ BÁN */}
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                  <div className="grid w-full shrink-0 grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <label className="block min-w-0">
                       <span className={`${labelClass} normal-case`}>
                         Tên sản phẩm
@@ -873,374 +823,300 @@ export default function ProductManager({ s, onClose }) {
                     </label>
                   </div>
 
-                  {/* ĐỊNH MỨC NGUYÊN LIỆU */}
-                  <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2">
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700">
-                        <Layers size={13} className="text-[#1766b1]" />
-                        Định mức nguyên liệu / 1 món
-                      </span>
-                      <span className="text-[10px] text-slate-400">
-                        {(form.ingredients || []).length} mục
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <select
-                        value={selectedMaterialId}
-                        onChange={(e) => setSelectedMaterialId(e.target.value)}
-                        className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:border-[#1766b1]"
-                      >
-                        <option value="">Chọn nguyên liệu</option>
-                        {materials.map((mat) => (
-                          <option key={mat.id} value={mat.id}>
-                            {mat.name} {mat.unit ? `(${mat.unit})` : ''}
-                          </option>
-                        ))}
-                      </select>
-
-                      <input
-                        type="number"
-                        min="0.01"
-                        step="any"
-                        value={materialQty}
-                        onChange={(e) => setMaterialQty(e.target.value)}
-                        aria-label="Số lượng nguyên liệu"
-                        className="h-8 w-16 rounded-lg border border-slate-200 bg-white px-1.5 text-right text-xs font-bold text-slate-800 outline-none focus:border-[#1766b1]"
-                      />
-
-                      <button
-                        type="button"
-                        onClick={handleAddIngredient}
-                        className="h-8 shrink-0 rounded-lg bg-[#1766b1] px-2.5 text-xs font-bold text-white hover:bg-[#12518e]"
-                      >
-                        Thêm
-                      </button>
-                    </div>
-
-                    {(form.ingredients || []).length > 0 && (
-                      <ul className="mt-1.5 space-y-1">
-                        {form.ingredients.map((ing) => (
-                          <li
-                            key={ing.materialId}
-                            className="flex items-center justify-between rounded-md border border-slate-200/80 bg-white px-2 py-1 text-xs"
-                          >
-                            <span className="truncate text-slate-700">
-                              {ing.materialName}:{' '}
-                              <b className="text-slate-900">
-                                {ing.qty} {ing.unit}
-                              </b>
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveIngredient(ing.materialId)}
-                              aria-label="Xóa nguyên liệu"
-                              className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                            >
-                              <X size={12} />
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-
-                  {/* BIỂU TƯỢNG / ẢNH */}
-                  <section className="min-w-0">
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <span className={`${labelClass} normal-case`}>
-                        Biểu tượng / Ảnh
-                      </span>
-
-                      <span className="max-w-[140px] truncate text-[11px] font-semibold text-[#1766b1]">
-                        {resolveAssetImage(form.image)
-                          ? 'Ảnh sản phẩm'
-                          : `Đang chọn: ${form.image || '☕'}`}
-                      </span>
-                    </div>
-
-                    <div className="mb-2 flex items-center gap-2 rounded-lg bg-slate-50 p-2 ring-1 ring-slate-200/70">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white">
-                        <ProductVisual
-                          value={form.image}
-                          className="h-full w-full p-1 text-xl"
-                        />
-                      </div>
-
-                      <div className="relative min-w-0 flex-1">
-                        <Search
-                          size={14}
-                          className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
-                        />
-
-                        <input
-                          value={imageKeyword}
-                          onChange={(e) =>
-                            setImageKeyword(e.target.value)
-                          }
-                          placeholder="Tìm ảnh sản phẩm..."
-                          className="h-8 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-2.5 text-xs text-slate-700 outline-none focus:border-[#1766b1]"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="mb-2 rounded-lg border border-slate-200 bg-white p-2">
-                      <div className="mb-1.5 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <ImageIcon
-                            size={14}
-                            className="text-[#1766b1]"
+                  {/* HÌNH / BIỂU TƯỢNG (2 TAB + KHÔNG GIAN LỚN) */}
+                  <section className="flex min-h-[280px] w-full max-w-full flex-1 min-w-0 flex-col rounded-xl border border-slate-200 bg-slate-50/50 p-2.5">
+                    {/* THANH XEM TRƯỚC + 2 TAB */}
+                    <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
+                          <ProductVisual
+                            value={form.image}
+                            className="h-full w-full p-1 text-2xl"
                           />
-                          <span className="text-[11px] font-bold text-slate-600">
-                            Ảnh sản phẩm
-                          </span>
                         </div>
 
-                        <span className="text-[10px] text-slate-400">
-                          {filteredProductImages.length} ảnh
-                        </span>
-                      </div>
-
-                      <div className="grid max-h-28 grid-cols-5 gap-1.5 overflow-y-auto sm:grid-cols-6">
-                        {filteredProductImages.map((item) => {
-                          const selected =
-                            resolveAssetImage(form.image) === item.src;
-
-                          return (
-                            <button
-                              key={item.src}
-                              type="button"
-                              title={item.name}
-                              onClick={() =>
-                                setForm((prev) => ({
-                                  ...prev,
-                                  image: item.src,
-                                }))
-                              }
-                              className={`relative aspect-square min-w-0 overflow-hidden rounded-lg border bg-slate-50 p-1 transition ${
-                                selected
-                                  ? 'border-[#1766b1] bg-blue-50 ring-2 ring-blue-100'
-                                  : 'border-slate-200 hover:border-blue-300'
-                              }`}
-                            >
-                              <ProductVisual
-                                value={item.src}
-                                className="h-full w-full"
-                              />
-
-                              {selected && (
-                                <span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#1766b1] text-white shadow">
-                                  <Check size={10} />
-                                </span>
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {!filteredProductImages.length && (
-                        <p className="py-3 text-center text-[11px] text-slate-400">
-                          Không tìm thấy ảnh.
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <Tag size={13} className="text-slate-400" />
-                          <span className="text-[11px] font-bold text-slate-600">
-                            Biểu tượng
+                        <div className="min-w-0">
+                          <span className={`${labelClass} normal-case`}>
+                            {activeAssetUrl ? 'Hình sản phẩm' : 'Biểu tượng'}
                           </span>
+                          <p className="max-w-[140px] truncate text-xs font-semibold text-slate-700">
+                            {activeAssetUrl
+                              ? PRODUCT_IMAGES.find((img) => img.src === activeAssetUrl)?.label ||
+                                'Đã chọn ảnh'
+                              : `Đang chọn: ${form.image || '☕'}`}
+                          </p>
                         </div>
+                      </div>
+
+                      <div className="flex shrink-0 rounded-lg bg-slate-200/70 p-0.5 text-xs font-bold">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMediaTab('images');
+                            setMediaKeyword('');
+                          }}
+                          className={`flex items-center gap-1 rounded-md px-2.5 py-1 transition ${
+                            mediaTab === 'images'
+                              ? 'bg-white text-[#1766b1] shadow-2xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          <ImageIcon size={13} />
+                          Hình ({PRODUCT_IMAGES.length})
+                        </button>
 
                         <button
                           type="button"
-                          onClick={() =>
-                            setIsIconExpanded((prev) => !prev)
-                          }
-                          className="flex items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-[#1766b1] ring-1 ring-slate-200 transition hover:bg-blue-50"
+                          onClick={() => {
+                            setMediaTab('icons');
+                            setMediaKeyword('');
+                          }}
+                          className={`flex items-center gap-1 rounded-md px-2.5 py-1 transition ${
+                            mediaTab === 'icons'
+                              ? 'bg-white text-[#1766b1] shadow-2xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
                         >
-                          {isIconExpanded ? (
-                            <>
-                              <span>Thu gọn</span>
-                              <ChevronUp size={12} />
-                            </>
-                          ) : (
-                            <>
-                              <span>Mở rộng</span>
-                              <ChevronDown size={12} />
-                            </>
-                          )}
+                          <Smile size={13} />
+                          Biểu tượng
                         </button>
                       </div>
-
-                      {isIconExpanded && (
-                        <div className="mt-2 space-y-1.5">
-                          <div className="relative">
-                            <Search
-                              size={14}
-                              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
-                            />
-
-                            <input
-                              value={iconKeyword}
-                              onChange={(e) =>
-                                setIconKeyword(e.target.value)
-                              }
-                              placeholder="Tìm biểu tượng..."
-                              className="h-8 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-2.5 text-xs text-slate-700 outline-none focus:border-[#1766b1]"
-                            />
-                          </div>
-
-                          <div className="max-h-36 space-y-2 overflow-y-auto pr-0.5">
-                            {filteredIconGroups.map((group) => (
-                              <div key={group.id}>
-                                <p className="mb-1 text-[10px] font-bold text-slate-500">
-                                  {group.label}
-                                </p>
-                                <div className="grid grid-cols-6 gap-1">
-                                  {(group.icons || []).map((icon, idx) => (
-                                    <button
-                                      key={`${group.id}-${idx}`}
-                                      type="button"
-                                      onClick={() =>
-                                        setForm((prev) => ({
-                                          ...prev,
-                                          image: icon,
-                                        }))
-                                      }
-                                      className={`flex h-8 items-center justify-center rounded-md border text-lg transition ${
-                                        form.image === icon
-                                          ? 'border-[#1766b1] bg-blue-50'
-                                          : 'border-slate-200 bg-white hover:bg-slate-50'
-                                      }`}
-                                    >
-                                      {icon}
-                                    </button>
-                                  ))}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
                     </div>
+
+                    {/* Ô TÌM KIẾM TRONG TAB */}
+                    <div className="relative mb-2 shrink-0">
+                      <Search
+                        size={14}
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                      />
+                      <input
+                        value={mediaKeyword}
+                        onChange={(e) => setMediaKeyword(e.target.value)}
+                        placeholder={
+                          mediaTab === 'images'
+                            ? 'Tìm tên hình ảnh trong products...'
+                            : 'Tìm biểu tượng cảm xúc...'
+                        }
+                        className="h-8 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-2.5 text-xs font-medium text-slate-800 outline-none focus:border-[#1766b1]"
+                      />
+                    </div>
+
+                    {/* NỘI DUNG TAB */}
+                    {mediaTab === 'images' ? (
+                      <div className="min-h-[190px] flex-1 overflow-y-auto rounded-lg border border-slate-200/90 bg-white p-2">
+                        {filteredProductImages.length > 0 ? (
+                          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                            {filteredProductImages.map((img) => {
+                              const selected =
+                                form.image === img.src ||
+                                resolveAssetImage(form.image) === img.src;
+
+                              return (
+                                <button
+                                  key={img.id + img.fileName}
+                                  type="button"
+                                  onClick={() =>
+                                    setForm((prev) => ({
+                                      ...prev,
+                                      image: img.src,
+                                    }))
+                                  }
+                                  title={img.label}
+                                  className={`flex flex-col items-center rounded-xl border p-1.5 text-center transition ${
+                                    selected
+                                      ? 'border-[#1766b1] bg-blue-50/80 ring-1 ring-[#1766b1]'
+                                      : 'border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50'
+                                  }`}
+                                >
+                                  <div className="flex h-16 w-full items-center justify-center overflow-hidden rounded-lg bg-slate-50">
+                                    <img
+                                      src={img.src}
+                                      alt={img.label}
+                                      loading="lazy"
+                                      className="h-full w-full object-contain p-1"
+                                    />
+                                  </div>
+
+                                  <span
+                                    className={`mt-1 line-clamp-1 w-full text-[11px] leading-tight ${
+                                      selected
+                                        ? 'font-bold text-[#1766b1]'
+                                        : 'font-medium text-slate-600'
+                                    }`}
+                                  >
+                                    {img.label}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <div className="flex h-full min-h-[150px] items-center justify-center p-3 text-center text-xs text-slate-400">
+                            {mediaKeyword
+                              ? 'Không tìm thấy hình ảnh phù hợp.'
+                              : 'Chưa có ảnh trong /src/assets/images/products/'}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="min-h-[190px] flex-1 space-y-2.5 overflow-y-auto rounded-lg border border-slate-200/90 bg-white p-2.5">
+                        {filteredIconGroups.map((group) => (
+                          <div key={group.id}>
+                            <p className="mb-1.5 text-[11px] font-bold text-slate-500">
+                              {group.label}
+                            </p>
+
+                            <div className="grid grid-cols-7 gap-1.5 sm:grid-cols-8">
+                              {(group.icons || []).map((icon, index) => (
+                                <button
+                                  key={`${group.id}-${index}`}
+                                  type="button"
+                                  onClick={() =>
+                                    setForm((prev) => ({
+                                      ...prev,
+                                      image: icon,
+                                    }))
+                                  }
+                                  className={`flex h-9 items-center justify-center rounded-lg border text-xl transition ${
+                                    form.image === icon
+                                      ? 'border-[#1766b1] bg-blue-50 ring-1 ring-[#1766b1]'
+                                      : 'border-slate-100 hover:bg-slate-100'
+                                  }`}
+                                >
+                                  {icon}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+
+                        {!filteredIconGroups.length && (
+                          <div className="flex h-full min-h-[150px] items-center justify-center p-3 text-center text-xs text-slate-400">
+                            Không tìm thấy biểu tượng phù hợp.
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </section>
                 </div>
 
+                {/* NÚT LƯU */}
                 <button
                   type="submit"
                   disabled={saving || deleting}
-                  className="flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#1766b1] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#12518e] active:scale-[0.99] disabled:opacity-50"
+                  className="flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1766b1] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#12518e] active:scale-[0.99] disabled:opacity-50"
                 >
                   <Save size={15} />
+
                   {saving
                     ? 'Đang lưu...'
                     : editingId
                       ? 'Lưu cập nhật'
-                      : 'Thêm vào thực đơn'}
+                      : 'Thêm sản phẩm'}
                 </button>
               </form>
 
               {/* DANH SÁCH SẢN PHẨM */}
-              <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70">
-                <div className="relative shrink-0">
-                  <Search
-                    size={15}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-                  <input
-                    value={keyword}
-                    onChange={(e) => setKeyword(e.target.value)}
-                    placeholder="Tìm sản phẩm trong thực đơn..."
-                    className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-xs font-medium text-slate-800 outline-none focus:border-[#1766b1] focus:bg-white"
-                  />
+              <section className="flex min-h-[260px] w-full max-w-full min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-white p-2.5 shadow-sm ring-1 ring-slate-200/70 sm:p-3">
+                <div className="mb-2.5 flex w-full max-w-full shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <h3 className="truncate text-sm font-bold text-slate-900">
+                      DANH SÁCH SẢN PHẨM
+                    </h3>
+
+                    <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-extrabold tabular-nums text-slate-600">
+                      {products.length}
+                    </span>
+                  </div>
+
+                  <div className="relative w-full min-w-0 sm:w-56">
+                    <Search
+                      size={15}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                    />
+
+                    <input
+                      value={keyword}
+                      onChange={(e) => setKeyword(e.target.value)}
+                      placeholder="Tìm sản phẩm..."
+                      className="h-8 w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 pl-8 pr-3 text-xs font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#1766b1] focus:bg-white focus:ring-2 focus:ring-blue-100"
+                    />
+                  </div>
                 </div>
 
-                <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-slate-200/80">
-                  <table className="w-full text-left text-xs">
-                    <thead className="sticky top-0 bg-slate-50 text-[11px] font-bold text-slate-500">
-                      <tr className="border-b border-slate-200/80">
-                        <th className="px-3 py-2.5">Sản phẩm</th>
-                        <th className="whitespace-nowrap px-3 py-2.5 text-right">
-                          Giá bán
-                        </th>
-                        <th className="whitespace-nowrap px-3 py-2.5 text-right">
-                          Thao tác
-                        </th>
-                      </tr>
-                    </thead>
+                <div className="min-h-0 w-full max-w-full flex-1 space-y-1.5 overflow-y-auto overflow-x-hidden pr-0.5">
+                  {products.map((product) => {
+                    const isEditingItem = editingId === product.id;
 
-                    <tbody className="divide-y divide-slate-100">
-                      {products.map((product) => {
-                        const isEditing = editingId === product.id;
-                        const ingCount = (product.ingredients || []).length;
+                    return (
+                      <div
+                        key={product.id}
+                        className={`flex w-full max-w-full min-w-0 items-center justify-between gap-2 rounded-xl border p-2 transition ${
+                          isEditingItem
+                            ? 'border-[#1766b1] bg-blue-50/40'
+                            : 'border-slate-200/70 bg-white hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-100 bg-slate-50">
+                            <ProductVisual
+                              value={product.image}
+                              className="h-full w-full p-1 text-2xl"
+                            />
+                          </div>
 
-                        return (
-                          <tr
-                            key={product.id}
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-bold text-slate-900">
+                              {product.name}
+                            </p>
+
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
+                              <span className="max-w-[130px] truncate rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                                {product.category || 'Khác'}
+                              </span>
+
+                              <span className="font-extrabold tabular-nums text-[#1766b1]">
+                                {formatVND(product.basePrice)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
                             onClick={() => handleEdit(product)}
-                            className={`cursor-pointer transition ${
-                              isEditing
-                                ? 'bg-blue-50/80'
-                                : 'hover:bg-slate-50'
-                            }`}
+                            disabled={saving || deleting}
+                            className="h-8 shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-[#1766b1] disabled:opacity-50"
                           >
-                            <td className="px-3 py-2">
-                              <div className="flex items-center gap-2.5">
-                                <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200/70 bg-slate-50">
-                                  <ProductVisual
-                                    value={product.image}
-                                    className="h-full w-full p-1 text-lg"
-                                  />
-                                </div>
-                                <div className="min-w-0">
-                                  <p className="truncate font-bold text-slate-800">
-                                    {product.name}
-                                  </p>
-                                  <p className="truncate text-[11px] text-slate-400">
-                                    {product.category}
-                                    {ingCount > 0 ? ` • ${ingCount} NL` : ''}
-                                  </p>
-                                </div>
-                              </div>
-                            </td>
+                            Sửa
+                          </button>
 
-                            <td className="whitespace-nowrap px-3 py-2 text-right font-extrabold tabular-nums text-[#1766b1]">
-                              {formatVND(product.basePrice)}
-                            </td>
-
-                            <td
-                              className="whitespace-nowrap px-3 py-2 text-right"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <button
-                                type="button"
-                                disabled={deleting || saving}
-                                onClick={() => handleDelete(product)}
-                                title="Xóa sản phẩm"
-                                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
-                              >
-                                <Trash2 size={15} />
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-
-                      {!products.length && (
-                        <tr>
-                          <td
-                            colSpan="3"
-                            className="px-4 py-8 text-center text-xs text-slate-400"
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(product)}
+                            disabled={saving || deleting}
+                            aria-label={`Xóa ${product.name}`}
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
                           >
-                            Không có sản phẩm phù hợp.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {!products.length && (
+                    <div className="flex h-36 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 text-center">
+                      <Package size={24} className="mb-1.5 text-slate-300" />
+                      <p className="text-xs font-bold text-slate-600">
+                        Không có sản phẩm phù hợp
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-slate-400">
+                        Thử từ khóa khác hoặc thêm sản phẩm mới bên trái.
+                      </p>
+                    </div>
+                  )}
                 </div>
               </section>
             </div>
@@ -1249,19 +1125,21 @@ export default function ProductManager({ s, onClose }) {
       </div>
 
       <ConfirmDeleteDialog
-        open={!!deleteTarget}
+        open={Boolean(deleteTarget)}
         title={
           isDeletingCategory
-            ? 'Xác nhận xóa nhóm thực đơn'
-            : 'Xác nhận xóa sản phẩm'
+            ? 'Xóa nhóm thực đơn'
+            : 'Xóa sản phẩm'
         }
-        description={
+        message={
           isDeletingCategory
-            ? 'Nhóm thực đơn và các sản phẩm thuộc nhóm sẽ bị xóa khỏi hệ thống.'
-            : 'Sản phẩm sẽ bị xóa khỏi danh sách thực đơn.'
+            ? `Bạn có chắc muốn xóa nhóm "${deleteItemName}" và các sản phẩm thuộc nhóm này không?`
+            : `Bạn có chắc muốn xóa sản phẩm "${deleteItemName}" khỏi thực đơn không?`
         }
-        itemName={deleteItemName}
-        onClose={closeDeleteDialog}
+        confirmText="Xóa"
+        cancelText="Hủy"
+        loading={deleting}
+        onCancel={closeDeleteDialog}
         onConfirm={confirmDelete}
       />
     </>

@@ -46,26 +46,72 @@ const tabs = [
   },
 ];
 
-function NineSquaresIcon({ className = 'h-8 w-8' }) {
+const ADMIN_KEYWORDS = new Set([
+  'admin',
+  'administrator',
+  'quan_tri',
+  'quan tri',
+  'quản trị',
+]);
+
+const isAdminUser = (user) => {
+  if (!user) return false;
+  if (Boolean(user.isAdmin)) return true;
+
+  const fieldsToCheck = [
+    user.role,
+    user.type,
+    user.username,
+    user.id,
+    user.hoVaTen,
+    user.name,
+  ];
+
+  return fieldsToCheck.some((val) => {
+    const normalized = String(val || '').trim().toLowerCase();
+    return ADMIN_KEYWORDS.has(normalized);
+  });
+};
+
+// Icon Admin: nền tròn cam nhạt, khiên viền + bóng người đặc màu cam
+function AdminAvatarBadge({ className = 'h-10 w-10' }) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      className={className}
+    <span
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[#ffedd5] p-1.5 text-[#f97316] shadow-xs ${className}`}
       aria-hidden="true"
     >
-      <rect x="2.5" y="2.5" width="4.8" height="4.8" rx="0.9" />
-      <rect x="9.6" y="2.5" width="4.8" height="4.8" rx="0.9" />
-      <rect x="16.7" y="2.5" width="4.8" height="4.8" rx="0.9" />
+      <svg viewBox="0 0 28 28" fill="none" className="block h-full w-full">
+        <path
+          d="M14 3.2L5.5 6.8V13.3C5.5 18.8 9.1 23.6 14 25.1C18.9 23.6 22.5 18.8 22.5 13.3V6.8L14 3.2Z"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+        <circle cx="14" cy="11.3" r="3.1" fill="currentColor" />
+        <path
+          d="M9.6 19.3C9.9 16.9 11.7 15.4 14 15.4C16.3 15.4 18.1 16.9 18.4 19.3H9.6Z"
+          fill="currentColor"
+        />
+      </svg>
+    </span>
+  );
+}
 
-      <rect x="2.5" y="9.6" width="4.8" height="4.8" rx="0.9" />
-      <rect x="9.6" y="9.6" width="4.8" height="4.8" rx="0.9" />
-      <rect x="16.7" y="9.6" width="4.8" height="4.8" rx="0.9" />
-
-      <rect x="2.5" y="16.7" width="4.8" height="4.8" rx="0.9" />
-      <rect x="9.6" y="16.7" width="4.8" height="4.8" rx="0.9" />
-      <rect x="16.7" y="16.7" width="4.8" height="4.8" rx="0.9" />
-    </svg>
+// Icon User: nền tròn xanh nhạt, biểu tượng người dùng đặc xanh dương đậm
+function UserAvatarBadge({ className = 'h-10 w-10' }) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[#dce8fb] p-2 text-[#1d4ed8] shadow-xs ${className}`}
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 28 28" fill="none" className="block h-full w-full">
+        <circle cx="14" cy="9.2" r="4.3" fill="currentColor" />
+        <path
+          d="M6.2 21.6C6.7 17.3 9.9 14.8 14 14.8C18.1 14.8 21.3 17.3 21.8 21.6H6.2Z"
+          fill="currentColor"
+        />
+      </svg>
+    </span>
   );
 }
 
@@ -81,7 +127,6 @@ export default function Header({
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const accountMenuRef = useRef(null);
 
-  // Đóng menu khi bấm bên ngoài
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (
@@ -99,61 +144,70 @@ export default function Header({
     };
   }, []);
 
-  // Mở dialog đổi mật khẩu
   const handleOpenChangePassword = () => {
     setAccountMenuOpen(false);
     setChangePasswordOpen(true);
     onChangePassword?.();
   };
 
-  // Đăng xuất
   const handleLogout = () => {
     setAccountMenuOpen(false);
     onLogout?.();
   };
 
+  const admin = isAdminUser(user);
+
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-blue-200/60 bg-white shadow-md">
-        <div className="relative overflow-visible bg-gradient-to-r from-[#123b70] via-[#1766b1] to-[#2695d5]">
-
-          {/* HIỆU ỨNG NỀN */}
+        <div className="relative overflow-x-clip bg-gradient-to-r from-[#123b70] via-[#1766b1] to-[#2695d5]">
           <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-white/[0.06]" />
+          <div className="pointer-events-none absolute -bottom-32 right-1/3 h-56 w-56 rounded-full bg-white/[0.05]" />
 
-          <div className="pointer-events-none absolute right-1/3 -bottom-32 h-56 w-56 rounded-full bg-white/[0.05]" />
+          <div className="relative mx-auto max-w-[1600px] px-2.5 sm:px-3 lg:px-4">
+            <div className="flex min-h-[60px] flex-col justify-center gap-1.5 py-2 lg:min-h-[64px] lg:flex-row lg:items-center lg:justify-between lg:gap-3 lg:py-1.5">
+              {/* HÀNG TRÊN (MOBILE): THƯƠNG HIỆU + NÚT TÀI KHOẢN */}
+              <div className="flex min-w-0 items-center justify-between gap-2 lg:flex-none">
+                <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                  <div className="relative flex h-10 w-10 shrink-0 items-center justify-center sm:h-12 sm:w-12">
+                    <img
+                      src="/Logo.png"
+                      alt="Sưa Coffee Logo"
+                      className="h-11 w-11 object-contain sm:h-14 sm:w-14"
+                    />
+                  </div>
 
-          <div className="relative mx-auto max-w-[1600px] px-2 lg:px-3">
-            <div className="flex min-h-[64px] flex-wrap items-center justify-between gap-3 py-1.5">
+                  <div className="min-w-0">
+                    <h1 className="truncate text-base font-black tracking-tight text-white sm:text-xl">
+                      SƯA COFFEE
+                      <span className="ml-1.5 text-sky-300">POS</span>
+                    </h1>
 
-              {/* THƯƠNG HIỆU */}
-              <div className="flex items-center gap-3">
-
-                {/* LOGO */}
-                <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
-                  <img
-                    src="/Logo.png"
-                    alt="Sưa Coffee Logo"
-                    className="h-14 w-14 object-contain"
-                  />
+                    <p className="truncate text-[10px] font-semibold tracking-wide text-blue-100/80 sm:mt-0.5 sm:text-[11px]">
+                      MANAGEMENT SYSTEM
+                    </p>
+                  </div>
                 </div>
 
-                <div>
-                  <h1 className="text-xl font-black tracking-tight text-white">
-                    SƯA COFFEE
-                    <span className="ml-1.5 text-sky-300">POS</span>
-                  </h1>
-
-                  <p className="mt-1 text-[11px] font-semibold tracking-wide text-blue-100/80">
-                    MANAGEMENT SYSTEM
-                  </p>
+                <div className="shrink-0 lg:hidden">
+                  <AccountMenuButton
+                    accountMenuRef={accountMenuRef}
+                    accountMenuOpen={accountMenuOpen}
+                    setAccountMenuOpen={setAccountMenuOpen}
+                    user={user}
+                    isAdmin={admin}
+                    onOpenChangePassword={handleOpenChangePassword}
+                    onLogout={handleLogout}
+                  />
                 </div>
               </div>
 
-              {/* CÁC TAB VÀ MENU TÀI KHOẢN */}
-              <div className="flex flex-wrap items-center gap-2">
-
-                {/* DANH SÁCH TAB */}
-                <nav className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/20 bg-white/10 p-1.5 shadow-inner backdrop-blur-sm">
+              {/* DANH SÁCH TAB CUỘN NGANG TRÊN ĐIỆN THOẠI + MENU TÀI KHOẢN DESKTOP */}
+              <div className="flex min-w-0 items-center gap-2">
+                <nav
+                  aria-label="Điều hướng chính"
+                  className="scrollbar-hide flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/20 bg-white/10 p-1 shadow-inner backdrop-blur-sm sm:p-1.5"
+                >
                   {tabs.map(({ id, label, description, Icon }) => {
                     const active = activeTab === id;
 
@@ -164,9 +218,9 @@ export default function Header({
                         onClick={() => setActiveTab(id)}
                         title={description}
                         className={`
-                          group relative flex items-center gap-2.5
-                          rounded-xl px-3.5 py-2.5
-                          transition-all duration-200
+                          group relative flex shrink-0 items-center gap-2
+                          whitespace-nowrap rounded-xl px-3 py-2
+                          transition-all duration-200 sm:gap-2.5 sm:px-3.5 sm:py-2.5
                           ${
                             active
                               ? 'bg-white text-[#1766b1] shadow-lg'
@@ -175,18 +229,19 @@ export default function Header({
                         `}
                       >
                         <Icon
-                          size={18}
+                          size={17}
                           strokeWidth={active ? 2.5 : 2}
+                          className="shrink-0"
                         />
 
-                        <span className="text-sm font-bold">
+                        <span className="text-xs font-bold sm:text-sm">
                           {label}
                         </span>
 
                         {active && (
                           <ChevronRight
                             size={14}
-                            className="ml-0.5 opacity-70"
+                            className="ml-0.5 shrink-0 opacity-70"
                           />
                         )}
                       </button>
@@ -194,107 +249,25 @@ export default function Header({
                   })}
                 </nav>
 
-                {/* MENU TÀI KHOẢN */}
-                <div ref={accountMenuRef} className="relative">
-
-                  {/* NÚT 9 Ô VUÔNG */}
-                  <button
-                    type="button"
-                    onClick={() => setAccountMenuOpen((prev) => !prev)}
-                    title={user?.name ? `Tài khoản: ${user.name}` : 'Tài khoản'}
-                    aria-label="Menu tài khoản"
-                    aria-expanded={accountMenuOpen}
-                    className="
-                      inline-flex h-11 w-11
-                      items-center justify-center
-                      rounded-xl
-                      text-white
-                      transition
-                      hover:bg-white/15
-                      active:scale-95
-                    "
-                  >
-                    <NineSquaresIcon className="h-8 w-8" />
-                  </button>
-
-                  {/* BẢNG MENU */}
-                  {accountMenuOpen && (
-                    <div
-                      className="
-                        absolute right-0 top-full z-[100]
-                        mt-2
-                        w-[196px]
-                        max-w-[calc(100vw-24px)]
-                        overflow-hidden
-                        rounded-xl
-                        bg-white
-                        shadow-[0_12px_35px_rgba(0,0,0,0.16)]
-                      "
-                    >
-
-                      {/* TIÊU ĐỀ */}
-                      <div className="border-b border-gray-200 px-4 py-3">
-                        <h3 className="text-sm font-bold tracking-wide text-red-500">
-                          TÀI KHOẢN
-                        </h3>
-                      </div>
-
-                      {/* ĐỔI MẬT KHẨU */}
-                      <button
-                        type="button"
-                        onClick={handleOpenChangePassword}
-                        className="
-                          flex w-full items-center gap-3
-                          bg-gray-50 px-4 py-3
-                          text-left text-sm
-                          text-gray-800
-                          transition hover:bg-gray-100
-                        "
-                      >
-                        <Key
-                          size={19}
-                          strokeWidth={2.2}
-                          className="shrink-0 text-blue-600"
-                        />
-
-                        <span className="whitespace-nowrap">Đổi mật khẩu</span>
-                      </button>
-
-                      {/* ĐĂNG XUẤT */}
-                      <div className="border-t border-gray-200">
-                        <button
-                          type="button"
-                          onClick={handleLogout}
-                          className="
-                            flex w-full items-center gap-3
-                            bg-gray-50 px-4 py-3
-                            text-left text-sm
-                            text-gray-800
-                            transition hover:bg-gray-100
-                          "
-                        >
-                          <LogOut
-                            size={19}
-                            strokeWidth={2.2}
-                            className="shrink-0 text-red-500"
-                          />
-
-                          <span className="whitespace-nowrap">Đăng xuất</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                <div className="hidden shrink-0 lg:block">
+                  <AccountMenuButton
+                    accountMenuRef={accountMenuRef}
+                    accountMenuOpen={accountMenuOpen}
+                    setAccountMenuOpen={setAccountMenuOpen}
+                    user={user}
+                    isAdmin={admin}
+                    onOpenChangePassword={handleOpenChangePassword}
+                    onLogout={handleLogout}
+                  />
                 </div>
               </div>
             </div>
           </div>
 
-          {/* ĐƯỜNG VIỀN DƯỚI */}
           <div className="h-1 bg-gradient-to-r from-sky-300 via-blue-400 to-cyan-300" />
         </div>
       </header>
 
-      {/* DIALOG ĐỔI MẬT KHẨU */}
       <ChangePasswordDialog
         open={changePasswordOpen}
         isOpen={changePasswordOpen}
@@ -303,5 +276,130 @@ export default function Header({
         onClose={() => setChangePasswordOpen(false)}
       />
     </>
+  );
+}
+
+function AccountMenuButton({
+  accountMenuRef,
+  accountMenuOpen,
+  setAccountMenuOpen,
+  user,
+  isAdmin,
+  onOpenChangePassword,
+  onLogout,
+}) {
+  const displayName =
+    user?.hoVaTen ||
+    user?.name ||
+    user?.username ||
+    (isAdmin ? 'Admin' : 'Nhân viên');
+
+  return (
+    <div ref={accountMenuRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setAccountMenuOpen((prev) => !prev)}
+        title={`${isAdmin ? 'Admin' : 'User'}: ${displayName}`}
+        aria-label="Menu tài khoản"
+        aria-expanded={accountMenuOpen}
+        className="
+          inline-flex h-11 w-11
+          items-center justify-center
+          rounded-full
+          transition
+          hover:scale-105
+          active:scale-95
+        "
+      >
+        {isAdmin ? (
+          <AdminAvatarBadge className="h-10 w-10 sm:h-11 sm:w-11" />
+        ) : (
+          <UserAvatarBadge className="h-10 w-10 sm:h-11 sm:w-11" />
+        )}
+      </button>
+
+      {accountMenuOpen && (
+        <div
+          className="
+            fixed right-2.5 top-[58px] z-[100]
+            w-[216px]
+            max-w-[calc(100vw-20px)]
+            overflow-hidden
+            rounded-xl
+            bg-white
+            shadow-[0_12px_35px_rgba(0,0,0,0.16)]
+            lg:absolute lg:right-0 lg:top-full lg:mt-2
+          "
+        >
+          <div className="flex items-center gap-2.5 border-b border-gray-200 px-3.5 py-3">
+            {isAdmin ? (
+              <AdminAvatarBadge className="h-9 w-9" />
+            ) : (
+              <UserAvatarBadge className="h-9 w-9" />
+            )}
+
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-extrabold text-slate-800">
+                {displayName}
+              </p>
+              <span
+                className={`
+                  mt-0.5 inline-block rounded px-1.5 py-0.5 text-[10px] font-bold uppercase
+                  ${
+                    isAdmin
+                      ? 'bg-[#ffedd5] text-[#ea580c]'
+                      : 'bg-[#dce8fb] text-[#1d4ed8]'
+                  }
+                `}
+              >
+                {isAdmin ? 'Admin' : 'User'}
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenChangePassword}
+            className="
+              flex w-full items-center gap-3
+              bg-gray-50 px-4 py-3
+              text-left text-sm
+              text-gray-800
+              transition hover:bg-gray-100
+            "
+          >
+            <Key
+              size={19}
+              strokeWidth={2.2}
+              className="shrink-0 text-blue-600"
+            />
+
+            <span className="whitespace-nowrap">Đổi mật khẩu</span>
+          </button>
+
+          <div className="border-t border-gray-200">
+            <button
+              type="button"
+              onClick={onLogout}
+              className="
+                flex w-full items-center gap-3
+                bg-gray-50 px-4 py-3
+                text-left text-sm
+                text-gray-800
+                transition hover:bg-gray-100
+              "
+            >
+              <LogOut
+                size={19}
+                strokeWidth={2.2}
+                className="shrink-0 text-red-500"
+              />
+
+              <span className="whitespace-nowrap">Đăng xuất</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
