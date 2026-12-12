@@ -455,13 +455,13 @@ return (
 
       {/* 3. POS ACTION FOOTER */}
       <footer className="flex shrink-0 items-center gap-2 border-t border-slate-200/80 bg-white px-3 py-2.5">
-        <button
+        {/*<button
           type="button"
           onClick={closeModal}
           className="flex h-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50 active:scale-[0.98]"
         >
           Quay lại
-        </button>
+        </button>*/}
 
         {/* THANH TOÁN SAU */}
         <button
