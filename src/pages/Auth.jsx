@@ -291,6 +291,53 @@ export default function Auth({ onLogin }) {
       });
     }
 
+        // ------------------------------------
+    // 5. KHỞI TẠO NGUYÊN LIỆU MẶC ĐỊNH
+    // ------------------------------------
+    const ingredientRef = collection(
+      db,
+      "USERS",
+      username,
+      "NGUYENLIEU"
+    );
+
+    const ingredientSnapshot = await getDocs(ingredientRef);
+
+    const defaultIngredients = [
+      {
+        id: "nuoc-ngot",
+        name: "Nước ngọt",
+        unit: "Lon",
+        minStock: 0,
+        active: true,
+      },
+      {
+        id: "nuoc-suoi",
+        name: "Nước suối",
+        unit: "Chai",
+        minStock: 0,
+        active: true,
+      },
+    ];
+
+    const existingNames = new Set(
+      ingredientSnapshot.docs.map((item) =>
+        String(item.data().name || "")
+          .trim()
+          .toLowerCase()
+      )
+    );
+
+    defaultIngredients.forEach((item) => {
+      if (!existingNames.has(item.name.toLowerCase())) {
+        batch.set(doc(ingredientRef, item.id), {
+          ...item,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    });
+
     await batch.commit();
   };
 
