@@ -117,7 +117,7 @@ export default function PurchasingPage({ s }) {
                   Quản lý nhập hàng & xuất trả đại lý
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">
-                  Theo dõi nguyên liệu, phiếu nhập và công nợ nhà cung cấp
+                  Theo dõi sản phẩm, phiếu nhập và công nợ nhà cung cấp
                 </p>
               </div>
             </div>
@@ -148,7 +148,7 @@ export default function PurchasingPage({ s }) {
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
           <KPI
             icon={Package}
-            label="Tổng nguyên liệu"
+            label="Tổng sản phẩm"
             value={activeInventory.length}
             description="Đang quản lý"
             tone="blue"
@@ -156,7 +156,7 @@ export default function PurchasingPage({ s }) {
 
           <KPI
             icon={AlertTriangle}
-            label="Nguyên liệu sắp hết"
+            label="Sản phẩm sắp hết"
             value={lowStockItems.length}
             description="Cần kiểm tra"
             tone="rose"
@@ -177,10 +177,10 @@ export default function PurchasingPage({ s }) {
             <div className="flex items-center gap-2 border-b border-rose-100 bg-rose-50/70 px-4 py-3">
               <AlertTriangle size={17} className="text-rose-600" />
               <h3 className="text-sm font-bold text-rose-700">
-                Cảnh báo nguyên liệu tồn kho thấp
+                Sản phẩm tồn kho thấp
               </h3>
               <span className="ml-auto rounded-full bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-700">
-                {lowStockItems.length} nguyên liệu
+                {lowStockItems.length} sản phẩm
               </span>
             </div>
 
@@ -207,13 +207,13 @@ export default function PurchasingPage({ s }) {
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <SectionHeader
             icon={Package}
-            title="Tình trạng tồn kho nguyên liệu"
+            title="Tình trạng tồn kho"
             action={
               <button
                 onClick={() => setShowIngredientManager(true)}
-                className="text-xs font-semibold text-[#1766b1] transition hover:text-[#123b70]"
+                className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#1766b1] transition hover:border-blue-200 hover:bg-blue-50 hover:text-[#123b70]"
               >
-                Quản lý nguyên liệu
+                Quản lý sản phẩm
               </button>
             }
           />
@@ -222,7 +222,7 @@ export default function PurchasingPage({ s }) {
             <table className="w-full min-w-[850px] text-left text-sm">
               <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
                 <tr>
-                  <th className="px-4 py-3">Nguyên liệu</th>
+                  <th className="px-4 py-3">Sản phẩm</th>
                   <th className="px-4 py-3 text-right">Tổng nhập</th>
                   <th className="px-4 py-3 text-right">Đã trả</th>
                   <th className="px-4 py-3 text-right">Tồn hiện tại</th>
@@ -291,7 +291,7 @@ export default function PurchasingPage({ s }) {
 
                 {!activeInventory.length && (
                   <EmptyRow colSpan={6}>
-                    Chưa có nguyên liệu phát sinh nhập hàng.
+                    Chưa có sản phẩm phát sinh nhập hàng.
                   </EmptyRow>
                 )}
               </tbody>
@@ -300,7 +300,7 @@ export default function PurchasingPage({ s }) {
 
           <div className="border-t border-slate-100 bg-slate-50/50 px-4 py-2.5">
             <p className="text-xs text-slate-400">
-              Đang hiển thị {activeInventory.length} nguyên liệu đã nhập hàng
+              Đang hiển thị {activeInventory.length} sản phẩn đã nhập hàng
             </p>
           </div>
         </div>
