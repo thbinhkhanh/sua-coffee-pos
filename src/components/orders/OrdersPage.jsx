@@ -458,31 +458,6 @@ export default function OrdersPage({ s }) {
                               {paid ? 'Đã thanh toán' : 'Chưa thanh toán'}
                             </span>
 
-                            {payments.length > 0 && (
-                              <div className="flex flex-wrap gap-1.5">
-                                {payments.map((p, i) => (
-                                  <span
-                                    key={i}
-                                    className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold ${
-                                      p.method === 'cash'
-                                        ? 'bg-emerald-50 text-emerald-700'
-                                        : 'bg-sky-50 text-sky-700'
-                                    }`}
-                                  >
-                                    {p.method === 'cash' ? (
-                                      <Banknote size={12} />
-                                    ) : (
-                                      <Wallet size={12} />
-                                    )}
-
-                                    {p.method === 'cash' ? 'Tiền mặt' : 'CK'}:
-                                    {' '}
-                                    {formatVND(p.amount || 0)}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-
                             {!paid && (
                               <div className="text-xs">
                                 <p className="font-semibold text-slate-500">
