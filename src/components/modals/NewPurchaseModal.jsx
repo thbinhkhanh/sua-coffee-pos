@@ -475,155 +475,174 @@ export default function NewPurchaseModal({ s }) {
 
   if (!s.isNewPOOpen) return null;
 
-  return (
-    <>
-      <Dialog
-        open={Boolean(s.isNewPOOpen)}
-        onClose={closeModal}
-        maxWidth={false}
-        fullWidth={false}
-        scroll="paper"
+  
+return (
+  <>
+    <Dialog
+      open={Boolean(s.isNewPOOpen)}
+      onClose={closeModal}
+      maxWidth={false}
+      fullWidth={false}
+      scroll="paper"
+      sx={{
+        '& .MuiDialog-container': {
+          width: '100%',
+          maxWidth: '100%',
+          p: 0,
+        },
+        '& .MuiDialog-paper': {
+          width: {
+            xs: '98vw',
+            sm: '620px',
+            md: '680px',
+            lg: '680px',
+          },
+          maxWidth: {
+            xs: '98vw',
+            sm: '620px',
+            md: '680px',
+            lg: '680px',
+          },
+          minWidth: 0,
+          boxSizing: 'border-box',
+          margin: {
+            xs: '8px auto',
+            sm: '32px auto',
+          },
+          borderRadius: {
+            xs: '8px',
+            sm: '20px',
+          },
+          overflow: 'hidden',
+          maxHeight: '94dvh',
+        },
+      }}
+    >
+      {/* TIÊU ĐỀ */}
+      <DialogTitle
         sx={{
-          '& .MuiDialog-container': {
-            width: '100%',
-            maxWidth: '100%',
-            p: 0,
-          },
-          '& .MuiDialog-paper': {
-            width: {
-              xs: '98vw',
-              sm: '620px',
-              md: '680px',
-              lg: '680px',
-            },
-            maxWidth: {
-              xs: '98vw',
-              sm: '620px',
-              md: '680px',
-              lg: '680px',
-            },
-            minWidth: 0,
-            boxSizing: 'border-box',
-            margin: {
-              xs: '8px auto',
-              sm: '32px auto',
-            },
-            borderRadius: {
-              xs: '8px',
-              sm: '20px',
-            },
-            overflow: 'hidden',
-            maxHeight: '94dvh',
-          },
+          position: 'relative',
+          px: { xs: 1.5, sm: 2.5 },
+          py: 1.5,
+          pr: 6,
+          color: '#fff',
+          background: 'linear-gradient(110deg, #1766b1, #2585cf)',
         }}
       >
-        {/* TIÊU ĐỀ */}
-        <DialogTitle
-          sx={{
-            position: 'relative',
-            px: { xs: 1.5, sm: 2.5 },
-            py: 1.5,
-            pr: 6,
-            color: '#fff',
-            background: 'linear-gradient(110deg, #1766b1, #2585cf)',
-          }}
-        >
-          <Stack direction="row" alignItems="center" spacing={1.5}>
-            <Box
-              sx={{
-                width: 38,
-                height: 38,
-                borderRadius: 2,
-                display: 'grid',
-                placeItems: 'center',
-                bgcolor: 'rgba(255,255,255,0.16)',
-                flexShrink: 0,
-              }}
-            >
-              <Inventory2Outlined />
-            </Box>
-
-            <Box flex={1} minWidth={0}>
-              <Typography
-                sx={{
-                  fontSize: { xs: 14, sm: 16 },
-                  fontWeight: 700,
-                  lineHeight: 1.35,
-                  letterSpacing: 0.1,
-                  color: '#fff',
-                }}
-              >
-                Tạo phiếu nhập hàng
-              </Typography>
-
-              <Typography
-                sx={{
-                  mt: 0.35,
-                  fontSize: { xs: 10, sm: 11 },
-                  lineHeight: 1.4,
-                  color: 'rgba(255,255,255,0.85)',
-                  fontWeight: 400,
-                }}
-              >
-                Nhập hàng hóa, số lượng và thông tin thanh toán
-              </Typography>
-            </Box>
-          </Stack>
-
-          <IconButton
-            onClick={closeModal}
-            disabled={savingPO}
-            size="small"
+        <Stack direction="row" alignItems="center" spacing={1.5}>
+          <Box
             sx={{
-              position: 'absolute',
-              top: 8,
-              right: 8,
-              color: '#fff',
-              width: 32,
-              height: 32,
+              width: 38,
+              height: 38,
+              borderRadius: 2,
+              display: 'grid',
+              placeItems: 'center',
+              bgcolor: 'rgba(255,255,255,0.16)',
+              flexShrink: 0,
             }}
           >
-            <Close />
-          </IconButton>
-        </DialogTitle>
+            <Inventory2Outlined />
+          </Box>
 
-        {/* NỘI DUNG */}
-        <DialogContent
-          dividers
-          sx={{
-            p: { xs: 1.25, sm: 2 },
-            bgcolor: '#f5f8fc',
-          }}
-        >
-          <Stack spacing={1.5}>
-            {/* NHÀ CUNG CẤP */}
-            <Paper
-              elevation={0}
+          <Box flex={1} minWidth={0}>
+            <Typography
               sx={{
-                p: { xs: 1.25, sm: 1.75 },
-                border: '1px solid #e2e8f0',
-                borderRadius: 2,
-                bgcolor: '#fff',
+                fontSize: { xs: 14, sm: 16 },
+                fontWeight: 700,
+                lineHeight: 1.35,
+                letterSpacing: 0.1,
+                color: '#fff',
               }}
             >
-              <Box
+              Tạo phiếu nhập hàng
+            </Typography>
+
+            <Typography
+              sx={{
+                mt: 0.35,
+                fontSize: { xs: 10, sm: 11 },
+                lineHeight: 1.4,
+                color: 'rgba(255,255,255,0.85)',
+                fontWeight: 400,
+              }}
+            >
+              Nhập hàng hóa, số lượng và thông tin thanh toán
+            </Typography>
+          </Box>
+        </Stack>
+
+        <IconButton
+          onClick={closeModal}
+          disabled={savingPO}
+          size="small"
+          sx={{
+            position: 'absolute',
+            top: 8,
+            right: 8,
+            color: '#fff',
+            width: 32,
+            height: 32,
+          }}
+        >
+          <Close />
+        </IconButton>
+      </DialogTitle>
+
+      {/* NỘI DUNG */}
+      <DialogContent
+        dividers
+        sx={{
+          p: { xs: 1.25, sm: 2 },
+          bgcolor: '#f5f8fc',
+        }}
+      >
+        <Stack spacing={1.5}>
+          {/* NHÀ CUNG CẤP */}
+          <Paper
+            elevation={0}
+            sx={{
+              p: { xs: 1.25, sm: 1.75 },
+              border: '1px solid #e2e8f0',
+              borderRadius: 2,
+              bgcolor: '#fff',
+            }}
+          >
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: {
+                  xs: 'minmax(0, 1fr) auto',
+                  sm: '145px minmax(0, 1fr) 155px',
+                },
+                gap: 1.25,
+                alignItems: 'center',
+              }}
+            >
+              {/* TIÊU ĐỀ */}
+              <Stack
+                direction="row"
+                alignItems="center"
+                spacing={1}
                 sx={{
-                  display: 'grid',
-                  gridTemplateColumns: {
-                    xs: '1fr',
-                    sm: '145px minmax(0, 1fr) auto',
-                  },
-                  gap: 1.25,
-                  alignItems: 'center',
+                  minWidth: 0,
+                  gridColumn: { xs: '1', sm: '1' },
+                  gridRow: { xs: '1', sm: '1' },
                 }}
               >
-                <Stack direction="row" alignItems="center" spacing={1}>
-                  <LocalShippingOutlined sx={{ color: PRIMARY }} />
-                  <Typography fontSize={13} fontWeight={700}>
-                    Nhà cung cấp
-                  </Typography>
-                </Stack>
+                <LocalShippingOutlined sx={{ color: PRIMARY }} />
+                <Typography fontSize={13} fontWeight={700} whiteSpace="nowrap">
+                  Nhà cung cấp
+                </Typography>
+              </Stack>
 
+              {/* Ô CHỌN NHÀ CUNG CẤP */}
+              <Box
+                sx={{
+                  minWidth: 0,
+                  gridColumn: { xs: '1 / -1', sm: '2' },
+                  gridRow: { xs: '2', sm: '1' },
+                }}
+              >
                 <Autocomplete
                   fullWidth
                   options={suppliers}
@@ -635,9 +654,7 @@ export default function NewPurchaseModal({ s }) {
                     ) || null
                   }
                   onChange={(_, value) =>
-                    s.setNewPOSupplier(
-                      value ? String(value.id) : ''
-                    )
+                    s.setNewPOSupplier(value ? String(value.id) : '')
                   }
                   getOptionLabel={(option) => option.name || ''}
                   isOptionEqualToValue={(option, value) =>
@@ -653,668 +670,677 @@ export default function NewPurchaseModal({ s }) {
                     />
                   )}
                 />
-
-                <Button
-                  variant="outlined"
-                  size="medium"
-                  startIcon={<Add />}
-                  onClick={() => setSupplierDialogOpen(true)}
-                  sx={{
-                    minWidth: { xs: '100%', sm: 155 },
-                    height: 40,
-                    borderRadius: 1.8,
-                    textTransform: 'none',
-                    fontWeight: 600,
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  Thêm nhà cung cấp
-                </Button>
               </Box>
-            </Paper>
 
-            {/* DANH SÁCH HÀNG HÓA */}
-            <Paper
-              elevation={0}
-              sx={{
-                border: '1px solid #e2e8f0',
-                borderRadius: 2,
-                overflow: 'hidden',
-                bgcolor: '#fff',
-              }}
-            >
-              {/* TIÊU ĐỀ NHÓM */}
-              <Box
+              {/* NÚT THÊM NHÀ CUNG CẤP */}
+              <Button
+                variant="outlined"
+                size="medium"
+                startIcon={<Add />}
+                onClick={() => setSupplierDialogOpen(true)}
                 sx={{
-                  px: { xs: 1.25, sm: 2 },
-                  py: 1.25,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 1,
-                  borderBottom: '1px solid #e2e8f0',
+                  width: 140,
+                  minWidth: 140,
+                  maxWidth: 140,
+                  height: 40,
+                  px: 1,
+                  borderRadius: 1.8,
+                  textTransform: 'none',
+                  fontWeight: 600,
+                  whiteSpace: 'nowrap',
+                  boxSizing: 'border-box',
+                  justifySelf: 'end',
+                  gridColumn: { xs: '2', sm: '3' },
+                  gridRow: { xs: '1', sm: '1' },
                 }}
               >
-                <Stack direction="row" alignItems="center" spacing={1}>
-                  <Inventory2Outlined sx={{ color: PRIMARY }} />
+                Thêm mới
+              </Button>
+            </Box>
+          </Paper>
 
-                  <Typography fontSize={13} fontWeight={700}>
-                    Nhập hàng
-                  </Typography>
-                </Stack>
+          {/* DANH SÁCH HÀNG HÓA */}
+          <Paper
+            elevation={0}
+            sx={{
+              border: '1px solid #e2e8f0',
+              borderRadius: 2,
+              overflow: 'hidden',
+              bgcolor: '#fff',
+            }}
+          >
+            {/* TIÊU ĐỀ NHÓM */}
+            <Box
+              sx={{
+                px: { xs: 1.25, sm: 2 },
+                py: 1.25,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 1,
+                borderBottom: '1px solid #e2e8f0',
+              }}
+            >
+              <Stack direction="row" alignItems="center" spacing={1}>
+                <Inventory2Outlined sx={{ color: PRIMARY }} />
 
-                <Button
-                  variant="outlined"
-                  size="medium"
-                  startIcon={<Add />}
-                  onClick={() => setIngredientDialogOpen(true)}
-                  sx={{
-                    minWidth: { xs: 125, sm: 140 },
-                    height: 40,
-                    borderRadius: 1.8,
-                    textTransform: 'none',
-                    fontWeight: 600,
-                    whiteSpace: 'nowrap',
-                    flexShrink: 0,
-                  }}
-                >
-                  Thêm tên hàng
-                </Button>
-              </Box>
+                <Typography fontSize={13} fontWeight={700}>
+                  Nhập hàng
+                </Typography>
+              </Stack>
 
-              {/* CÁC DÒNG HÀNG */}
-              <Stack divider={<Divider flexItem />}>
-                {poItems.map((row, index) => {
-                  const selectedIngredient =
-                    ingredients.find(
-                      (item) =>
-                        String(item.id) ===
-                        String(row.ingredientId || '')
-                    ) || null;
+              <Button
+                variant="outlined"
+                size="medium"
+                startIcon={<Add />}
+                onClick={() => setIngredientDialogOpen(true)}
+                sx={{
+                  width: 140,
+                  minWidth: 140,
+                  maxWidth: 140,
+                  height: 40,
+                  px: 1,
+                  borderRadius: 1.8,
+                  textTransform: 'none',
+                  fontWeight: 600,
+                  whiteSpace: 'nowrap',
+                  boxSizing: 'border-box',
+                  flexShrink: 0,
+                }}
+              >
+                Thêm mới
+              </Button>
+            </Box>
 
-                  const lineTotal =
-                    (Number(row.qty) || 0) *
-                    (Number(row.unitPrice) || 0);
+            {/* CÁC DÒNG HÀNG */}
+            <Stack divider={<Divider flexItem />}>
+              {poItems.map((row, index) => {
+                const selectedIngredient =
+                  ingredients.find(
+                    (item) =>
+                      String(item.id) ===
+                      String(row.ingredientId || '')
+                  ) || null;
 
-                  return (
+                const lineTotal =
+                  (Number(row.qty) || 0) *
+                  (Number(row.unitPrice) || 0);
+
+                return (
+                  <Box
+                    key={`${index}-${row.ingredientId || 'empty'}`}
+                    sx={{
+                      '&:hover': { bgcolor: '#f8fbff' },
+                    }}
+                  >
                     <Box
-                      key={`${index}-${row.ingredientId || 'empty'}`}
                       sx={{
-                        '&:hover': { bgcolor: '#f8fbff' },
+                        display: 'grid',
+                        gridTemplateColumns: {
+                          xs: '1fr',
+                          sm: 'minmax(190px, 1fr) 105px 140px 135px 36px',
+                        },
+                        gap: { xs: 1.75, sm: 1 },
+                        alignItems: 'center',
+                        px: { xs: 1.25, sm: 1.5 },
+                        py: { xs: 1.75, sm: 1.5 },
                       }}
                     >
+                      {/* TÊN HÀNG */}
+                      <Box minWidth={0}>
+                        <Autocomplete
+                          fullWidth
+                          options={ingredients}
+                          value={selectedIngredient}
+                          onChange={(_, value) =>
+                            handleSelectIngredient(index, value)
+                          }
+                          getOptionLabel={(option) =>
+                            option.name || ''
+                          }
+                          isOptionEqualToValue={(option, value) =>
+                            String(option.id) === String(value.id)
+                          }
+                          noOptionsText="Không tìm thấy hàng hóa"
+                          renderInput={(params) => (
+                            <TextField
+                              {...params}
+                              size="small"
+                              label="Tên hàng"
+                              InputLabelProps={{
+                                ...params.InputLabelProps,
+                                shrink: true,
+                              }}
+                              placeholder="Tìm và chọn hàng hóa..."
+                              sx={{
+                                ...compactFieldSx,
+                                '& .MuiOutlinedInput-notchedOutline legend': {
+                                  display: 'revert',
+                                },
+                              }}
+                            />
+                          )}
+                        />
+                      </Box>
+
+                      {/* SỐ LƯỢNG */}
+                      <NumberField
+                        label="Số lượng"
+                        InputLabelProps={{ shrink: true }}
+                        value={row.qty ?? ''}
+                        onChange={(value) =>
+                          s.updatePORow(index, 'qty', value)
+                        }
+                      />
+
+                      {/* ĐƠN GIÁ */}
+                      <NumberField
+                        label="Đơn giá"
+                        InputLabelProps={{ shrink: true }}
+                        value={row.unitPrice ?? ''}
+                        onChange={(value) =>
+                          s.updatePORow(index, 'unitPrice', value)
+                        }
+                      />
+
+                      {/* THÀNH TIỀN + NÚT XÓA */}
                       <Box
                         sx={{
-                          display: 'grid',
-                          gridTemplateColumns: {
-                            xs: '1fr',
-                            sm: 'minmax(190px, 1fr) 105px 140px 135px 36px',
-                          },
-                          gap: { xs: 1.75, sm: 1 },
+                          display: 'flex',
                           alignItems: 'center',
-                          px: { xs: 1.25, sm: 1.5 },
-                          py: { xs: 1.75, sm: 1.5 },
+                          gap: 1,
+                          minWidth: 0,
                         }}
                       >
-                        {/* DÒNG 1 (MOBILE): TÊN HÀNG */}
-                        <Box minWidth={0}>
-                          <Autocomplete
-                            fullWidth
-                            options={ingredients}
-                            value={selectedIngredient}
-                            onChange={(_, value) =>
-                              handleSelectIngredient(index, value)
-                            }
-                            getOptionLabel={(option) =>
-                              option.name || ''
-                            }
-                            isOptionEqualToValue={(option, value) =>
-                              String(option.id) === String(value.id)
-                            }
-                            noOptionsText="Không tìm thấy hàng hóa"
-                            renderInput={(params) => (
-                              <TextField
-                                {...params}
-                                size="small"
-                                label="Tên hàng"
-                                InputLabelProps={{
-                                  ...params.InputLabelProps,
-                                  shrink: true,
-                                }}
-                                placeholder="Tìm và chọn hàng hóa..."
-                                sx={{
-                                  ...compactFieldSx,
-                                  '& .MuiOutlinedInput-notchedOutline legend': {
-                                    display: 'revert',
-                                  },
-                                }}
-                              />
-                            )}
-                          />
-                        </Box>
-
-                        {/* DÒNG 2 (MOBILE): SỐ LƯỢNG */}
-                        <NumberField
-                          label="Số lượng"
-                          InputLabelProps={{ shrink: true }}
-                          value={row.qty ?? ''}
-                          onChange={(value) =>
-                            s.updatePORow(index, 'qty', value)
-                          }
-                        />
-
-                        {/* DÒNG 3 (MOBILE): ĐƠN GIÁ */}
-                        <NumberField
-                          label="Đơn giá"
-                          InputLabelProps={{ shrink: true }}
-                          value={row.unitPrice ?? ''}
-                          onChange={(value) =>
-                            s.updatePORow(index, 'unitPrice', value)
-                          }
-                        />
-
-                        {/* DÒNG 4 (MOBILE): THÀNH TIỀN + NÚT XÓA */}
                         <Box
                           sx={{
+                            position: 'relative',
+                            flex: 1,
                             display: 'flex',
                             alignItems: 'center',
-                            gap: 1,
+                            justifyContent: 'flex-end',
                             minWidth: 0,
+                            height: 40,
+                            px: 1.5,
+                            border: {
+                              xs: '1px solid rgba(0, 0, 0, 0.23)',
+                              sm: '1px solid #e2e8f0',
+                            },
+                            borderRadius: 1,
+                            bgcolor: '#f8fafc',
                           }}
                         >
-                          <Box
+                          <Typography
+                            component="span"
                             sx={{
-                              position: 'relative',
-                              flex: 1,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'flex-end',
-                              minWidth: 0,
-                              height: 40,
-                              px: 1.5,
-                              border: {
-                                xs: '1px solid rgba(0, 0, 0, 0.23)',
-                                sm: '1px solid #e2e8f0',
-                              },
-                              borderRadius: 1,
-                              bgcolor: '#f8fafc',
+                              position: 'absolute',
+                              top: -9,
+                              left: 10,
+                              px: 0.5,
+                              bgcolor: '#fff',
+                              fontSize: 11,
+                              lineHeight: 1.2,
+                              color: 'text.secondary',
                             }}
                           >
-                            <Typography
-                              component="span"
-                              sx={{
-                                position: 'absolute',
-                                top: -9,
-                                left: 10,
-                                px: 0.5,
-                                bgcolor: '#fff',
-                                fontSize: 11,
-                                lineHeight: 1.2,
-                                color: 'text.secondary',
-                              }}
-                            >
-                              Thành tiền
-                            </Typography>
+                            Thành tiền
+                          </Typography>
 
-                            <Typography
-                              fontSize={13}
-                              fontWeight={700}
-                              color="#334155"
-                              textAlign="right"
-                              whiteSpace="nowrap"
-                              sx={{
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                width: '100%',
-                              }}
-                            >
-                              {formatVND(lineTotal)}
-                            </Typography>
-                          </Box>
-
-                          <IconButton
-                            size="small"
-                            color="error"
-                            onClick={() => handleRemoveRow(index)}
-                            title="Xóa dòng"
+                          <Typography
+                            fontSize={13}
+                            fontWeight={700}
+                            color="#334155"
+                            textAlign="right"
+                            whiteSpace="nowrap"
                             sx={{
-                              display: { xs: 'flex', sm: 'none' },
-                              flexShrink: 0,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              width: '100%',
                             }}
                           >
-                            <Delete fontSize="small" />
-                          </IconButton>
+                            {formatVND(lineTotal)}
+                          </Typography>
                         </Box>
 
-                        {/* XÓA DÒNG TRÊN MÁY TÍNH */}
                         <IconButton
                           size="small"
                           color="error"
                           onClick={() => handleRemoveRow(index)}
                           title="Xóa dòng"
-                          sx={{ display: { xs: 'none', sm: 'flex' } }}
+                          sx={{
+                            display: { xs: 'flex', sm: 'none' },
+                            flexShrink: 0,
+                          }}
                         >
                           <Delete fontSize="small" />
                         </IconButton>
                       </Box>
-                    </Box>
-                  );
-                })}
-              </Stack>
 
-              <Box sx={{ p: 1.25 }}>
-                <Button
-                  fullWidth
-                  variant="outlined"
-                  startIcon={<Add />}
-                  onClick={handleAddRow}
-                  sx={{
-                    borderStyle: 'dashed',
-                    borderRadius: 1.8,
-                    textTransform: 'none',
-                    py: 0.8,
-                    fontWeight: 600,
-                  }}
-                >
-                  Thêm dòng
-                </Button>
-              </Box>
-            </Paper>
-
-            {/* THANH TOÁN */}
-            <Paper
-              elevation={0}
-              sx={{
-                p: { xs: 1.25, sm: 1.5 },
-                border: '1px solid #e2e8f0',
-                borderRadius: 2,
-                bgcolor: '#fff',
-              }}
-            >
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: {
-                    xs: '1fr',
-                    sm: 'auto minmax(150px, 1fr) minmax(150px, 1fr) auto',
-                  },
-                  gap: { xs: 1.25, sm: 1.5 },
-                  alignItems: 'center',
-                }}
-              >
-                {/* TIÊU ĐỀ */}
-                <Stack
-                  direction="row"
-                  alignItems="center"
-                  spacing={1}
-                  sx={{ minHeight: 40 }}
-                >
-                  <PaymentsOutlined
-                    fontSize="small"
-                    sx={{ color: PRIMARY }}
-                  />
-
-                  <Typography fontSize={13} fontWeight={700}>
-                    Thanh toán
-                  </Typography>
-                </Stack>
-
-                {/* SỐ TIỀN THANH TOÁN */}
-                <NumberField
-                  label="Thanh toán ngay (VNĐ)"
-                  value={s.newPOPayNow ?? 0}
-                  onChange={(value) =>
-                    s.setNewPOPayNow(value)
-                  }
-                />
-
-                {/* HÌNH THỨC THANH TOÁN */}
-                <TextField
-                  select
-                  fullWidth
-                  size="small"
-                  label="Hình thức"
-                  value={s.newPOPayMethod || 'bank_transfer'}
-                  onChange={(event) =>
-                    s.setNewPOPayMethod(event.target.value)
-                  }
-                  sx={compactFieldSx}
-                >
-                  <MenuItem value="bank_transfer">
-                    Chuyển khoản
-                  </MenuItem>
-
-                  <MenuItem value="cash">
-                    Tiền mặt
-                  </MenuItem>
-                </TextField>
-
-                {/* KÉT CA */}
-                <Box
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    px: 1,
-                    border: '1px solid #e2e8f0',
-                    borderRadius: 1.8,
-                    bgcolor: '#f8fafc',
-                    minHeight: 40,
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  <FormControlLabel
-                    sx={{ m: 0 }}
-                    control={
-                      <Checkbox
+                      {/* XÓA DÒNG TRÊN MÁY TÍNH */}
+                      <IconButton
                         size="small"
-                        checked={Boolean(s.newPOFromShiftCash)}
-                        onChange={(event) =>
-                          s.setNewPOFromShiftCash(
-                            event.target.checked
-                          )
-                        }
-                        disabled={s.newPOPayMethod !== 'cash'}
-                      />
-                    }
-                    label={
-                      <Typography fontSize={11}>
-                        Trừ từ két ca
-                      </Typography>
-                    }
-                  />
-                </Box>
-              </Box>
-            </Paper>
+                        color="error"
+                        onClick={() => handleRemoveRow(index)}
+                        title="Xóa dòng"
+                        sx={{ display: { xs: 'none', sm: 'flex' } }}
+                      >
+                        <Delete fontSize="small" />
+                      </IconButton>
+                    </Box>
+                  </Box>
+                );
+              })}
+            </Stack>
 
-            {/* TỔNG KẾT */}
-            <Paper
-              elevation={0}
-              sx={{
-                p: { xs: 1.5, sm: 2 },
-                border: '1px solid #bfdbfe',
-                borderRadius: 2,
-                bgcolor: '#eff6ff',
-              }}
-            >
-              <Box
+            <Box sx={{ p: 1.25 }}>
+              <Button
+                fullWidth
+                variant="outlined"
+                startIcon={<Add />}
+                onClick={handleAddRow}
                 sx={{
-                  display: 'grid',
-                  gridTemplateColumns: {
-                    xs: '1fr',
-                    sm: 'repeat(3, 1fr)',
-                  },
-                  gap: { xs: 1.25, sm: 1.5 },
+                  borderStyle: 'dashed',
+                  borderRadius: 1.8,
+                  textTransform: 'none',
+                  py: 0.8,
+                  fontWeight: 600,
                 }}
               >
-                <Box>
-                  <Typography fontSize={11} color="text.secondary">
-                    Tổng tiền phiếu nhập
-                  </Typography>
+                Thêm dòng
+              </Button>
+            </Box>
+          </Paper>
 
-                  <Typography
-                    fontSize={18}
-                    fontWeight={800}
-                    color={PRIMARY}
-                  >
-                    {formatVND(total)}
-                  </Typography>
-                </Box>
-
-                <Box
-                  sx={{
-                    borderLeft: { sm: '1px solid #cbdff5' },
-                    borderTop: {
-                      xs: '1px solid #cbdff5',
-                      sm: 'none',
-                    },
-                    pt: { xs: 1, sm: 0 },
-                    pl: { sm: 1.5 },
-                  }}
-                >
-                  <Typography fontSize={11} color="text.secondary">
-                    Đã thanh toán
-                  </Typography>
-
-                  <Typography
-                    fontSize={17}
-                    fontWeight={700}
-                    color="#15803d"
-                  >
-                    {formatVND(payNow)}
-                  </Typography>
-                </Box>
-
-                <Box
-                  sx={{
-                    borderLeft: { sm: '1px solid #cbdff5' },
-                    borderTop: {
-                      xs: '1px solid #cbdff5',
-                      sm: 'none',
-                    },
-                    pt: { xs: 1, sm: 0 },
-                    pl: { sm: 1.5 },
-                  }}
-                >
-                  <Typography fontSize={11} color="text.secondary">
-                    Công nợ còn lại
-                  </Typography>
-
-                  <Typography
-                    fontSize={18}
-                    fontWeight={800}
-                    color={remaining > 0 ? '#dc2626' : '#15803d'}
-                  >
-                    {formatVND(remaining)}
-                  </Typography>
-                </Box>
-              </Box>
-            </Paper>
-          </Stack>
-        </DialogContent>
-
-        {/* CHÂN MODAL */}
-        <DialogActions
-          sx={{
-            px: { xs: 1.5, sm: 2.5 },
-            py: 1.25,
-            bgcolor: '#fff',
-            borderTop: '1px solid #e2e8f0',
-          }}
-        >
-          <Button
-            onClick={closeModal}
-            color="inherit"
-            disabled={savingPO}
+          {/* THANH TOÁN */}
+          <Paper
+            elevation={0}
             sx={{
-              textTransform: 'none',
-              borderRadius: 1.8,
-              px: 2,
+              p: { xs: 1.25, sm: 1.5 },
+              border: '1px solid #e2e8f0',
+              borderRadius: 2,
+              bgcolor: '#fff',
             }}
           >
-            Hủy
-          </Button>
-
-          <Button
-            variant="contained"
-            onClick={handleCreatePO}
-            disabled={
-              savingPO ||
-              !s.newPOSupplier ||
-              !suppliers.length ||
-              !poItems.some(
-                (item) =>
-                  item.ingredientId && Number(item.qty) > 0
-              )
-            }
-            startIcon={<Save />}
-            sx={{
-              px: { xs: 1.5, sm: 2.5 },
-              py: 1,
-              borderRadius: 1.8,
-              textTransform: 'none',
-              fontWeight: 700,
-              boxShadow: 'none',
-              bgcolor: PRIMARY,
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {savingPO ? 'Đang lưu...' : 'Lưu phiếu nhập'}
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* DIALOG THÊM NHÀ CUNG CẤP */}
-      <Dialog
-        open={supplierDialogOpen}
-        onClose={() =>
-          !savingSupplier && setSupplierDialogOpen(false)
-        }
-        fullWidth
-        maxWidth="xs"
-        PaperProps={{
-          sx: {
-            borderRadius: 2.5,
-            m: 1.5,
-            width: 'calc(100% - 24px)',
-          },
-        }}
-      >
-        <DialogTitle sx={{ fontSize: 15, fontWeight: 700, pb: 1 }}>
-          Thêm nhà cung cấp
-        </DialogTitle>
-
-        <DialogContent sx={{ pt: '12px !important' }}>
-          <TextField
-            autoFocus
-            fullWidth
-            size="small"
-            label="Tên nhà cung cấp"
-            placeholder="Nhập tên nhà cung cấp..."
-            value={supplierName}
-            onChange={(event) =>
-              setSupplierName(event.target.value)
-            }
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                handleCreateSupplier();
-              }
-            }}
-            sx={compactFieldSx}
-          />
-        </DialogContent>
-
-        <DialogActions sx={{ px: 2.5, pb: 2 }}>
-          <Button
-            color="inherit"
-            onClick={() => setSupplierDialogOpen(false)}
-            disabled={savingSupplier}
-            sx={{ textTransform: 'none' }}
-          >
-            Hủy
-          </Button>
-
-          <Button
-            variant="contained"
-            onClick={handleCreateSupplier}
-            disabled={savingSupplier}
-            sx={{ textTransform: 'none', borderRadius: 1.8 }}
-          >
-            {savingSupplier ? 'Đang lưu...' : 'Tạo nhà cung cấp'}
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* DIALOG THÊM HÀNG HÓA */}
-      <Dialog
-        open={ingredientDialogOpen}
-        onClose={() =>
-          !savingIngredient && setIngredientDialogOpen(false)
-        }
-        fullWidth
-        maxWidth="xs"
-        PaperProps={{
-          sx: {
-            borderRadius: 2.5,
-            m: 1.5,
-            width: 'calc(100% - 24px)',
-          },
-        }}
-      >
-        <DialogTitle sx={{ fontSize: 15, fontWeight: 700, pb: 1 }}>
-          Thêm tên hàng mới
-        </DialogTitle>
-
-        <DialogContent sx={{ pt: '12px !important' }}>
-          <Stack spacing={1.5}>
-            <TextField
-              autoFocus
-              fullWidth
-              size="small"
-              label="Tên hàng hóa"
-              placeholder="Ví dụ: Cà phê hạt..."
-              value={ingredientName}
-              onChange={(event) =>
-                setIngredientName(event.target.value)
-              }
-              sx={compactFieldSx}
-            />
-
             <Box
               sx={{
                 display: 'grid',
                 gridTemplateColumns: {
-                  xs: '90px minmax(0, 1fr)',
-                  sm: '110px minmax(0, 1fr)',
+                  xs: '1fr',
+                  sm: 'auto minmax(150px, 1fr) minmax(150px, 1fr) auto',
                 },
-                gap: 1,
+                gap: { xs: 1.25, sm: 1.5 },
+                alignItems: 'center',
               }}
             >
+              {/* TIÊU ĐỀ */}
+              <Stack
+                direction="row"
+                alignItems="center"
+                spacing={1}
+                sx={{ minHeight: 40 }}
+              >
+                <PaymentsOutlined
+                  fontSize="small"
+                  sx={{ color: PRIMARY }}
+                />
+
+                <Typography fontSize={13} fontWeight={700}>
+                  Thanh toán
+                </Typography>
+              </Stack>
+
+              {/* SỐ TIỀN THANH TOÁN */}
+              <NumberField
+                label="Thanh toán ngay (VNĐ)"
+                value={s.newPOPayNow ?? 0}
+                onChange={(value) =>
+                  s.setNewPOPayNow(value)
+                }
+              />
+
+              {/* HÌNH THỨC THANH TOÁN */}
               <TextField
+                select
                 fullWidth
                 size="small"
-                label="Đơn vị"
-                value={ingredientUnit}
+                label="Hình thức"
+                value={s.newPOPayMethod || 'bank_transfer'}
                 onChange={(event) =>
-                  setIngredientUnit(event.target.value)
+                  s.setNewPOPayMethod(event.target.value)
                 }
-                placeholder="kg"
                 sx={compactFieldSx}
-              />
+              >
+                <MenuItem value="bank_transfer">
+                  Chuyển khoản
+                </MenuItem>
 
-              <NumberField
-                label="Giá nhập mặc định"
-                value={ingredientPrice}
-                onChange={setIngredientPrice}
-              />
+                <MenuItem value="cash">
+                  Tiền mặt
+                </MenuItem>
+              </TextField>
+
+              {/* KÉT CA */}
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  px: 1,
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 1.8,
+                  bgcolor: '#f8fafc',
+                  minHeight: 40,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <FormControlLabel
+                  sx={{ m: 0 }}
+                  control={
+                    <Checkbox
+                      size="small"
+                      checked={Boolean(s.newPOFromShiftCash)}
+                      onChange={(event) =>
+                        s.setNewPOFromShiftCash(
+                          event.target.checked
+                        )
+                      }
+                      disabled={s.newPOPayMethod !== 'cash'}
+                    />
+                  }
+                  label={
+                    <Typography fontSize={11}>
+                      Trừ từ két ca
+                    </Typography>
+                  }
+                />
+              </Box>
             </Box>
+          </Paper>
 
-            <Typography fontSize={11} color="text.secondary">
-              Giá mặc định sẽ tự động điền vào dòng nhập. Bạn có thể
-              điều chỉnh lại đơn giá trên phiếu.
-            </Typography>
-          </Stack>
-        </DialogContent>
-
-        <DialogActions sx={{ px: 2.5, pb: 2 }}>
-          <Button
-            color="inherit"
-            onClick={() => setIngredientDialogOpen(false)}
-            disabled={savingIngredient}
-            sx={{ textTransform: 'none' }}
+          {/* TỔNG KẾT */}
+          <Paper
+            elevation={0}
+            sx={{
+              p: { xs: 1.5, sm: 2 },
+              border: '1px solid #bfdbfe',
+              borderRadius: 2,
+              bgcolor: '#eff6ff',
+            }}
           >
-            Hủy
-          </Button>
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: {
+                  xs: '1fr',
+                  sm: 'repeat(3, 1fr)',
+                },
+                gap: { xs: 1.25, sm: 1.5 },
+              }}
+            >
+              <Box>
+                <Typography fontSize={11} color="text.secondary">
+                  Tổng tiền phiếu nhập
+                </Typography>
 
-          <Button
-            variant="contained"
-            onClick={handleCreateIngredient}
-            disabled={savingIngredient}
-            sx={{ textTransform: 'none', borderRadius: 1.8 }}
+                <Typography
+                  fontSize={18}
+                  fontWeight={800}
+                  color={PRIMARY}
+                >
+                  {formatVND(total)}
+                </Typography>
+              </Box>
+
+              <Box
+                sx={{
+                  borderLeft: { sm: '1px solid #cbdff5' },
+                  borderTop: {
+                    xs: '1px solid #cbdff5',
+                    sm: 'none',
+                  },
+                  pt: { xs: 1, sm: 0 },
+                  pl: { sm: 1.5 },
+                }}
+              >
+                <Typography fontSize={11} color="text.secondary">
+                  Đã thanh toán
+                </Typography>
+
+                <Typography
+                  fontSize={17}
+                  fontWeight={700}
+                  color="#15803d"
+                >
+                  {formatVND(payNow)}
+                </Typography>
+              </Box>
+
+              <Box
+                sx={{
+                  borderLeft: { sm: '1px solid #cbdff5' },
+                  borderTop: {
+                    xs: '1px solid #cbdff5',
+                    sm: 'none',
+                  },
+                  pt: { xs: 1, sm: 0 },
+                  pl: { sm: 1.5 },
+                }}
+              >
+                <Typography fontSize={11} color="text.secondary">
+                  Công nợ còn lại
+                </Typography>
+
+                <Typography
+                  fontSize={18}
+                  fontWeight={800}
+                  color={remaining > 0 ? '#dc2626' : '#15803d'}
+                >
+                  {formatVND(remaining)}
+                </Typography>
+              </Box>
+            </Box>
+          </Paper>
+        </Stack>
+      </DialogContent>
+
+      {/* CHÂN MODAL */}
+      <DialogActions
+        sx={{
+          px: { xs: 1.5, sm: 2.5 },
+          py: 1.25,
+          bgcolor: '#fff',
+          borderTop: '1px solid #e2e8f0',
+        }}
+      >
+        <Button
+          onClick={closeModal}
+          color="inherit"
+          disabled={savingPO}
+          sx={{
+            textTransform: 'none',
+            borderRadius: 1.8,
+            px: 2,
+          }}
+        >
+          Hủy
+        </Button>
+
+        <Button
+          variant="contained"
+          onClick={handleCreatePO}
+          disabled={
+            savingPO ||
+            !s.newPOSupplier ||
+            !suppliers.length ||
+            !poItems.some(
+              (item) =>
+                item.ingredientId && Number(item.qty) > 0
+            )
+          }
+          startIcon={<Save />}
+          sx={{
+            px: { xs: 1.5, sm: 2.5 },
+            py: 1,
+            borderRadius: 1.8,
+            textTransform: 'none',
+            fontWeight: 700,
+            boxShadow: 'none',
+            bgcolor: PRIMARY,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {savingPO ? 'Đang lưu...' : 'Lưu phiếu nhập'}
+        </Button>
+      </DialogActions>
+    </Dialog>
+
+    {/* DIALOG THÊM NHÀ CUNG CẤP */}
+    <Dialog
+      open={supplierDialogOpen}
+      onClose={() =>
+        !savingSupplier && setSupplierDialogOpen(false)
+      }
+      fullWidth
+      maxWidth="xs"
+      PaperProps={{
+        sx: {
+          borderRadius: 2.5,
+          m: 1.5,
+          width: 'calc(100% - 24px)',
+        },
+      }}
+    >
+      <DialogTitle sx={{ fontSize: 15, fontWeight: 700, pb: 1 }}>
+        Thêm nhà cung cấp
+      </DialogTitle>
+
+      <DialogContent sx={{ pt: '12px !important' }}>
+        <TextField
+          autoFocus
+          fullWidth
+          size="small"
+          label="Tên nhà cung cấp"
+          placeholder="Nhập tên nhà cung cấp..."
+          value={supplierName}
+          onChange={(event) =>
+            setSupplierName(event.target.value)
+          }
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              handleCreateSupplier();
+            }
+          }}
+          sx={compactFieldSx}
+        />
+      </DialogContent>
+
+      <DialogActions sx={{ px: 2.5, pb: 2 }}>
+        <Button
+          color="inherit"
+          onClick={() => setSupplierDialogOpen(false)}
+          disabled={savingSupplier}
+          sx={{ textTransform: 'none' }}
+        >
+          Hủy
+        </Button>
+
+        <Button
+          variant="contained"
+          onClick={handleCreateSupplier}
+          disabled={savingSupplier}
+          sx={{ textTransform: 'none', borderRadius: 1.8 }}
+        >
+          {savingSupplier ? 'Đang lưu...' : 'Tạo nhà cung cấp'}
+        </Button>
+      </DialogActions>
+    </Dialog>
+
+    {/* DIALOG THÊM HÀNG HÓA */}
+    <Dialog
+      open={ingredientDialogOpen}
+      onClose={() =>
+        !savingIngredient && setIngredientDialogOpen(false)
+      }
+      fullWidth
+      maxWidth="xs"
+      PaperProps={{
+        sx: {
+          borderRadius: 2.5,
+          m: 1.5,
+          width: 'calc(100% - 24px)',
+        },
+      }}
+    >
+      <DialogTitle sx={{ fontSize: 15, fontWeight: 700, pb: 1 }}>
+        Thêm tên hàng mới
+      </DialogTitle>
+
+      <DialogContent sx={{ pt: '12px !important' }}>
+        <Stack spacing={1.5}>
+          <TextField
+            autoFocus
+            fullWidth
+            size="small"
+            label="Tên hàng hóa"
+            placeholder="Ví dụ: Cà phê hạt..."
+            value={ingredientName}
+            onChange={(event) =>
+              setIngredientName(event.target.value)
+            }
+            sx={compactFieldSx}
+          />
+
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: {
+                xs: '90px minmax(0, 1fr)',
+                sm: '110px minmax(0, 1fr)',
+              },
+              gap: 1,
+            }}
           >
-            {savingIngredient ? 'Đang lưu...' : 'Thêm tên hàng'}
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </>
-  );
+            <TextField
+              fullWidth
+              size="small"
+              label="Đơn vị"
+              value={ingredientUnit}
+              onChange={(event) =>
+                setIngredientUnit(event.target.value)
+              }
+              placeholder="kg"
+              sx={compactFieldSx}
+            />
+
+            <NumberField
+              label="Đơn giá"
+              value={ingredientPrice}
+              onChange={setIngredientPrice}
+            />
+          </Box>
+        </Stack>
+      </DialogContent>
+
+      <DialogActions sx={{ px: 2.5, pb: 2 }}>
+        <Button
+          color="inherit"
+          onClick={() => setIngredientDialogOpen(false)}
+          disabled={savingIngredient}
+          sx={{ textTransform: 'none' }}
+        >
+          Hủy
+        </Button>
+
+        <Button
+          variant="contained"
+          onClick={handleCreateIngredient}
+          disabled={savingIngredient}
+          sx={{ textTransform: 'none', borderRadius: 1.8 }}
+        >
+          {savingIngredient ? 'Đang lưu...' : 'Thêm tên hàng'}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  </>
+);
+
 }

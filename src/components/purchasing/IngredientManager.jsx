@@ -348,321 +348,328 @@ export default function IngredientManager({ s, onClose }) {
     },
   ];
 
-  return (
-    <>
-      {/* MODAL QUẢN LÝ KHO */}
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-2 backdrop-blur-[2px] sm:p-4">
-        <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-2xl">
-          {/* HEADER */}
-          <div className="shrink-0 overflow-hidden bg-white">
-            <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#1766b1]">
-                  <Warehouse size={21} />
-                </div>
+  
+return (
+  <>
+    {/* MODAL QUẢN LÝ KHO */}
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-1.5 backdrop-blur-[2px] sm:p-4">
+      <div className="flex min-h-[65dvh] max-h-[85dvh] w-[98vw] max-w-[98vw] flex-col overflow-hidden rounded-lg border border-slate-200 bg-[#f5f8fc] shadow-2xl sm:min-h-[480px] sm:w-[620px] sm:max-w-[620px] sm:rounded-[20px] md:w-[680px] md:max-w-[680px]">
 
-                <div className="min-w-0">
-                  <h2 className="text-base font-bold text-slate-800 sm:text-lg">
-                    Quản lý kho hàng
-                  </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Quản lý nguyên liệu, tồn kho và nhà cung cấp
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={onClose}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
-                title="Đóng"
-              >
-                <X size={20} />
-              </button>
+        {/* HEADER - CHIỀU CAO KHỚP MẪU TẠO PHIẾU NHẬP HÀNG */}
+        <div className="relative shrink-0 bg-gradient-to-r from-[#1766b1] to-[#2585cf] px-3 py-3 pr-14 sm:px-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-lg bg-white/15 text-white">
+              <Warehouse size={20} />
             </div>
 
-            <div className="h-1 bg-gradient-to-r from-[#123b70] via-[#1766b1] to-[#2695d5]" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-bold leading-[1.35] tracking-[0.1px] text-white sm:text-base">
+                Quản lý kho hàng
+              </h2>
+
+              <p className="mt-[3px] text-[10px] font-normal leading-[1.4] text-white/85 sm:text-[11px]">
+                Quản lý nguyên liệu, tồn kho và nhà cung cấp
+              </p>
+            </div>
           </div>
 
-          {/* TABS */}
-          <div className="shrink-0 border-b border-slate-200 bg-white px-3 py-2.5 sm:px-4">
-            <div className="flex gap-2 overflow-x-auto">
-              {tabs.map((item) => {
-                const Icon = item.icon;
-                const active = tab === item.id;
+          <button
+            type="button"
+            onClick={onClose}
+            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg text-white transition hover:bg-white/15"
+            title="Đóng"
+          >
+            <X size={18} />
+          </button>
+        </div>
 
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setTab(item.id)}
-                    className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition sm:text-sm ${
+        {/* TABS */}
+        <div className="shrink-0 border-b border-slate-200 bg-white px-3 py-2.5 sm:px-4">
+          <div className="flex gap-2 overflow-x-auto">
+            {tabs.map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.id;
+
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition sm:text-sm ${
+                    active
+                      ? 'bg-[#1766b1] text-white shadow-sm'
+                      : 'bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-[#1766b1]'
+                  }`}
+                >
+                  <Icon size={16} />
+                  {item.label}
+
+                  <span
+                    className={`rounded-md px-1.5 py-0.5 text-[10px] ${
                       active
-                        ? 'bg-[#1766b1] text-white shadow-sm'
-                        : 'bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-[#1766b1]'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-white text-slate-500'
                     }`}
                   >
-                    <Icon size={16} />
-                    {item.label}
+                    {item.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-                    <span
-                      className={`rounded-md px-1.5 py-0.5 text-[10px] ${
-                        active
-                          ? 'bg-white/20 text-white'
-                          : 'bg-white text-slate-500'
-                      }`}
-                    >
-                      {item.count}
-                    </span>
-                  </button>
-                );
-              })}
+        {/* CONTENT */}
+        <div className="min-h-0 flex-1 overflow-y-auto bg-[#f5f8fc] p-3 sm:p-4">
+          {tab === 'ingredients' && (
+            <IngredientsTab
+              inventory={inventory}
+              editingIngredientId={editingIngredientId}
+              ingredientForm={ingredientForm}
+              setIngredientForm={setIngredientForm}
+              onEdit={handleEditIngredient}
+              onSave={handleSaveIngredient}
+              onCancel={resetIngredient}
+              onDeactivate={handleDeactivateIngredient}
+              onAdjust={setAdjustingIngredient}
+              onDelete={(item) => requestDelete('ingredient', item)}
+            />
+          )}
+
+          {tab === 'suppliers' && (
+            <SuppliersTab
+              suppliers={suppliers}
+              editingSupplierId={editingSupplierId}
+              supplierForm={supplierForm}
+              setSupplierForm={setSupplierForm}
+              onEdit={handleEditSupplier}
+              onSave={handleSaveSupplier}
+              onCancel={resetSupplier}
+              onDeactivate={handleDeactivateSupplier}
+              onDelete={(supplier) =>
+                requestDelete('supplier', supplier)
+              }
+            />
+          )}
+
+          {tab === 'adjustments' && (
+            <AdjustmentsTab
+              stockAdjustments={stockAdjustments}
+              inventory={inventory}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+
+    {/* MODAL ĐIỀU CHỈNH TỒN KHO */}
+    {adjustingIngredient && (
+      <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-[2px]">
+        <form
+          onSubmit={handleAdjustment}
+          className="w-full max-w-md overflow-hidden rounded-lg border border-slate-200 bg-[#f5f8fc] shadow-2xl sm:rounded-[20px]"
+        >
+          {/* HEADER - CÙNG PHONG CÁCH */}
+          <div className="relative shrink-0 bg-gradient-to-r from-[#1766b1] to-[#2585cf] px-3 py-3 pr-14 sm:px-5">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-lg bg-white/15 text-white">
+                <ClipboardList size={20} />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-bold leading-[1.35] text-white sm:text-base">
+                  Điều chỉnh tồn kho
+                </h3>
+
+                <p className="mt-[3px] text-[10px] font-normal leading-[1.4] text-white/85 sm:text-[11px]">
+                  Cập nhật số lượng nguyên liệu
+                </p>
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={resetAdjustment}
+              className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg text-white transition hover:bg-white/15"
+              title="Đóng"
+            >
+              <X size={18} />
+            </button>
           </div>
 
           {/* CONTENT */}
-          <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
-            {tab === 'ingredients' && (
-              <IngredientsTab
-                inventory={inventory}
-                editingIngredientId={editingIngredientId}
-                ingredientForm={ingredientForm}
-                setIngredientForm={setIngredientForm}
-                onEdit={handleEditIngredient}
-                onSave={handleSaveIngredient}
-                onCancel={resetIngredient}
-                onDeactivate={handleDeactivateIngredient}
-                onAdjust={setAdjustingIngredient}
-                onDelete={(item) => requestDelete('ingredient', item)}
-              />
-            )}
+          <div className="space-y-4 p-4 sm:p-5">
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
+              <p className="text-xs text-slate-400">Nguyên liệu</p>
 
-            {tab === 'suppliers' && (
-              <SuppliersTab
-                suppliers={suppliers}
-                editingSupplierId={editingSupplierId}
-                supplierForm={supplierForm}
-                setSupplierForm={setSupplierForm}
-                onEdit={handleEditSupplier}
-                onSave={handleSaveSupplier}
-                onCancel={resetSupplier}
-                onDeactivate={handleDeactivateSupplier}
-                onDelete={(supplier) =>
-                  requestDelete('supplier', supplier)
-                }
-              />
-            )}
+              <p className="mt-0.5 font-bold text-slate-800">
+                {adjustingIngredient.name}
+              </p>
 
-            {tab === 'adjustments' && (
-              <AdjustmentsTab
-                stockAdjustments={stockAdjustments}
-                inventory={inventory}
+              <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2">
+                <span className="text-xs text-slate-500">
+                  Tồn hiện tại
+                </span>
+
+                <span className="text-sm font-bold text-[#1766b1]">
+                  {adjustingIngredient.quantity} {adjustingIngredient.unit}
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <FormLabel>Loại điều chỉnh</FormLabel>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAdjustmentType('increase')}
+                  className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-semibold transition ${
+                    adjustmentType === 'increase'
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                      : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
+                  }`}
+                >
+                  <TrendingUp size={16} />
+                  Tăng tồn kho
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setAdjustmentType('decrease')}
+                  className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-semibold transition ${
+                    adjustmentType === 'decrease'
+                      ? 'border-rose-300 bg-rose-50 text-rose-600'
+                      : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
+                  }`}
+                >
+                  <TrendingDown size={16} />
+                  Giảm tồn kho
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <FormLabel>
+                Số lượng ({adjustingIngredient.unit})
+              </FormLabel>
+
+              <FormInput
+                type="number"
+                min="0.001"
+                step="0.001"
+                required
+                value={adjustmentQty}
+                onChange={(e) => setAdjustmentQty(e.target.value)}
+                placeholder="Nhập số lượng"
               />
+            </div>
+
+            <div>
+              <FormLabel>Lý do điều chỉnh</FormLabel>
+
+              <FormTextarea
+                required
+                value={adjustmentReason}
+                onChange={(e) => setAdjustmentReason(e.target.value)}
+                placeholder="Nhập lý do điều chỉnh..."
+                rows="3"
+              />
+            </div>
+
+            {adjustmentType === 'decrease' && (
+              <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
+                <AlertTriangle
+                  size={15}
+                  className="mt-0.5 shrink-0 text-amber-600"
+                />
+                <p className="text-xs text-amber-700">
+                  Kiểm tra số lượng tồn trước khi xác nhận giảm kho.
+                </p>
+              </div>
             )}
+          </div>
+
+          {/* FOOTER */}
+          <div className="flex gap-2 border-t border-slate-200 bg-white p-3 sm:px-5">
+            <button
+              type="button"
+              onClick={resetAdjustment}
+              className="flex h-10 flex-1 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+            >
+              Hủy
+            </button>
+
+            <button
+              type="submit"
+              className={`flex h-10 flex-1 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold text-white transition ${
+                adjustmentType === 'decrease'
+                  ? 'bg-rose-600 hover:bg-rose-700'
+                  : 'bg-[#1766b1] hover:bg-[#123b70]'
+              }`}
+            >
+              <Save size={16} />
+              Xác nhận điều chỉnh
+            </button>
+          </div>
+        </form>
+      </div>
+    )}
+
+    {/* DIALOG XÁC NHẬN XÓA */}
+    {deleteTarget && (
+      <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]">
+        <div className="w-full max-w-sm overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl sm:rounded-[20px]">
+          <div className="p-5 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+              <Trash2 size={26} />
+            </div>
+
+            <h3 className="mt-4 text-base font-bold text-slate-800">
+              Xác nhận xóa dữ liệu
+            </h3>
+
+            <p className="mt-2 text-sm leading-relaxed text-slate-500">
+              Bạn có chắc chắn muốn xóa{' '}
+              {deleteTarget.type === 'ingredient'
+                ? 'nguyên liệu'
+                : 'nhà cung cấp'}{' '}
+              này không?
+            </p>
+
+            <div className="mt-3 rounded-lg border border-rose-100 bg-rose-50/70 px-3 py-2.5">
+              <p className="break-words text-sm font-bold text-rose-700">
+                {deleteTarget.item.name}
+              </p>
+            </div>
+
+            <p className="mt-3 text-xs text-slate-400">
+              Dữ liệu sẽ bị xóa khỏi danh sách và Firestore.
+            </p>
+          </div>
+
+          <div className="flex gap-2 border-t border-slate-100 bg-slate-50 p-3">
+            <button
+              type="button"
+              onClick={() => setDeleteTarget(null)}
+              className="flex h-10 flex-1 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
+            >
+              Hủy
+            </button>
+
+            <button
+              type="button"
+              onClick={handleConfirmDelete}
+              className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-rose-600 px-3 text-sm font-semibold text-white transition hover:bg-rose-700"
+            >
+              <Trash2 size={15} />
+              Xóa dữ liệu
+            </button>
           </div>
         </div>
       </div>
+    )}
+  </>
+);
 
-      {/* MODAL ĐIỀU CHỈNH TỒN KHO */}
-      {adjustingIngredient && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-[2px]">
-          <form
-            onSubmit={handleAdjustment}
-            className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
-          >
-            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-[#1766b1]">
-                  <ClipboardList size={18} />
-                </div>
-
-                <div>
-                  <h3 className="text-sm font-bold text-slate-800">
-                    Điều chỉnh tồn kho
-                  </h3>
-                  <p className="text-[11px] text-slate-400">
-                    Cập nhật số lượng nguyên liệu
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={resetAdjustment}
-                className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="space-y-4 p-4">
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <p className="text-xs text-slate-400">Nguyên liệu</p>
-                <p className="mt-0.5 font-bold text-slate-800">
-                  {adjustingIngredient.name}
-                </p>
-
-                <div className="mt-2 flex items-center justify-between border-t border-slate-200 pt-2">
-                  <span className="text-xs text-slate-500">
-                    Tồn hiện tại
-                  </span>
-                  <span className="text-sm font-bold text-[#1766b1]">
-                    {adjustingIngredient.quantity} {adjustingIngredient.unit}
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <FormLabel>Loại điều chỉnh</FormLabel>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setAdjustmentType('increase')}
-                    className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-semibold transition ${
-                      adjustmentType === 'increase'
-                        ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                        : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
-                    }`}
-                  >
-                    <TrendingUp size={16} />
-                    Tăng tồn kho
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setAdjustmentType('decrease')}
-                    className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-semibold transition ${
-                      adjustmentType === 'decrease'
-                        ? 'border-rose-300 bg-rose-50 text-rose-600'
-                        : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
-                    }`}
-                  >
-                    <TrendingDown size={16} />
-                    Giảm tồn kho
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <FormLabel>
-                  Số lượng ({adjustingIngredient.unit})
-                </FormLabel>
-
-                <FormInput
-                  type="number"
-                  min="0.001"
-                  step="0.001"
-                  required
-                  value={adjustmentQty}
-                  onChange={(e) => setAdjustmentQty(e.target.value)}
-                  placeholder="Nhập số lượng"
-                />
-              </div>
-
-              <div>
-                <FormLabel>Lý do điều chỉnh</FormLabel>
-
-                <FormTextarea
-                  required
-                  value={adjustmentReason}
-                  onChange={(e) => setAdjustmentReason(e.target.value)}
-                  placeholder="Nhập lý do điều chỉnh..."
-                  rows="3"
-                />
-              </div>
-
-              {adjustmentType === 'decrease' && (
-                <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
-                  <AlertTriangle
-                    size={15}
-                    className="mt-0.5 shrink-0 text-amber-600"
-                  />
-                  <p className="text-xs text-amber-700">
-                    Kiểm tra số lượng tồn trước khi xác nhận giảm kho.
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <div className="flex gap-2 border-t border-slate-100 bg-slate-50/70 p-3">
-              <button
-                type="button"
-                onClick={resetAdjustment}
-                className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
-              >
-                Hủy
-              </button>
-
-              <button
-                type="submit"
-                className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-white transition ${
-                  adjustmentType === 'decrease'
-                    ? 'bg-rose-600 hover:bg-rose-700'
-                    : 'bg-[#1766b1] hover:bg-[#123b70]'
-                }`}
-              >
-                <Save size={16} />
-                Xác nhận điều chỉnh
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* DIALOG XÁC NHẬN XÓA */}
-      {deleteTarget && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]">
-          <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="p-5 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
-                <Trash2 size={26} />
-              </div>
-
-              <h3 className="mt-4 text-base font-bold text-slate-800">
-                Xác nhận xóa dữ liệu
-              </h3>
-
-              <p className="mt-2 text-sm leading-relaxed text-slate-500">
-                Bạn có chắc chắn muốn xóa{' '}
-                {deleteTarget.type === 'ingredient'
-                  ? 'nguyên liệu'
-                  : 'nhà cung cấp'}{' '}
-                này không?
-              </p>
-
-              <div className="mt-3 rounded-lg border border-rose-100 bg-rose-50/70 px-3 py-2.5">
-                <p className="break-words text-sm font-bold text-rose-700">
-                  {deleteTarget.item.name}
-                </p>
-              </div>
-
-              <p className="mt-3 text-xs text-slate-400">
-                Dữ liệu sẽ bị xóa khỏi danh sách và Firestore.
-              </p>
-            </div>
-
-            <div className="flex gap-2 border-t border-slate-100 bg-slate-50 p-3">
-              <button
-                type="button"
-                onClick={() => setDeleteTarget(null)}
-                className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
-              >
-                Hủy
-              </button>
-
-              <button
-                type="button"
-                onClick={handleConfirmDelete}
-                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-rose-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700"
-              >
-                <Trash2 size={15} />
-                Xóa dữ liệu
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
-  );
 }
