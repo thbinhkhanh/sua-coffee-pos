@@ -1450,17 +1450,22 @@ export default function useCoffeeShop(username) {
 
   // Mở cửa sổ thanh toán công nợ.
   const openPaySupplierModal = (supplier) => {
+    const summary = supplierSummaries.find(
+      (item) => String(item.id) === String(supplier.id)
+    );
+
+    const debtBalance = Math.max(
+      0,
+      Number(summary?.debtBalance) || 0
+    );
+
     setPayingSupplierId(supplier.id);
 
-    setPaySupplierAmount(
-      String(Math.max(0, supplier.debtBalance))
-    );
+    setPaySupplierAmount(String(debtBalance));
 
     setPaySupplierMethod('bank_transfer');
     setPaySupplierFromShift(false);
-    setPaySupplierNote(
-      'Thanh toán công nợ nhập hàng'
-    );
+    setPaySupplierNote('Thanh toán công nợ nhập hàng');
   };
 
   // Xác nhận thanh toán công nợ.

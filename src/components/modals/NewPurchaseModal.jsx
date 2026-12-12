@@ -1071,25 +1071,35 @@ return (
                 display: 'grid',
                 gridTemplateColumns: {
                   xs: '1fr',
-                  sm: 'repeat(3, 1fr)',
+                  sm: 'repeat(3, minmax(0, 1fr))',
                 },
                 gap: { xs: 1.25, sm: 1.5 },
               }}
             >
+              {/* TỔNG TIỀN PHIẾU NHẬP */}
               <Box>
-                <Typography fontSize={11} color="text.secondary">
+                <Typography
+                  fontSize={11}
+                  color="text.secondary"
+                  fontWeight={600}
+                >
                   Tổng tiền phiếu nhập
                 </Typography>
 
                 <Typography
-                  fontSize={18}
-                  fontWeight={800}
-                  color={PRIMARY}
+                  component="div"
+                  sx={{
+                    fontSize: 18,
+                    fontWeight: 900,
+                    color: PRIMARY,
+                    lineHeight: 1.5,
+                  }}
                 >
                   {formatVND(total)}
                 </Typography>
               </Box>
 
+              {/* ĐÃ THANH TOÁN */}
               <Box
                 sx={{
                   borderLeft: { sm: '1px solid #cbdff5' },
@@ -1101,19 +1111,28 @@ return (
                   pl: { sm: 1.5 },
                 }}
               >
-                <Typography fontSize={11} color="text.secondary">
+                <Typography
+                  fontSize={11}
+                  color="text.secondary"
+                  fontWeight={600}
+                >
                   Đã thanh toán
                 </Typography>
 
                 <Typography
-                  fontSize={17}
-                  fontWeight={700}
-                  color="#15803d"
+                  component="div"
+                  sx={{
+                    fontSize: 18,
+                    fontWeight: 900,
+                    color: '#15803d',
+                    lineHeight: 1.5,
+                  }}
                 >
                   {formatVND(payNow)}
                 </Typography>
               </Box>
 
+              {/* CÔNG NỢ CÒN LẠI */}
               <Box
                 sx={{
                   borderLeft: { sm: '1px solid #cbdff5' },
@@ -1125,14 +1144,22 @@ return (
                   pl: { sm: 1.5 },
                 }}
               >
-                <Typography fontSize={11} color="text.secondary">
+                <Typography
+                  fontSize={11}
+                  color="text.secondary"
+                  fontWeight={600}
+                >
                   Công nợ còn lại
                 </Typography>
 
                 <Typography
-                  fontSize={18}
-                  fontWeight={800}
-                  color={remaining > 0 ? '#dc2626' : '#15803d'}
+                  component="div"
+                  sx={{
+                    fontSize: 18,
+                    fontWeight: 900,
+                    color: remaining > 0 ? '#dc2626' : '#15803d',
+                    lineHeight: 1.5,
+                  }}
                 >
                   {formatVND(remaining)}
                 </Typography>

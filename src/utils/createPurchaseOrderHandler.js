@@ -45,32 +45,27 @@ export const createPurchaseOrderHandler = ({
           .replace(/\s+/g, ' ')
           .toLowerCase();
 
-      const supplier = suppliers.find(
-        (item) =>
-          String(item.id || '').trim() === supplierValue
-      ) || suppliers.find(
-        (item) =>
-          normalizeName(item.name) ===
-          normalizeName(supplierValue)
-      );
+      const supplier =
+        suppliers.find(
+          (item) =>
+            String(item.id || '').trim() === supplierValue
+        ) ||
+        suppliers.find(
+          (item) =>
+            normalizeName(item.name) ===
+            normalizeName(supplierValue)
+        );
 
       if (!supplier) {
-        console.error('Không tìm thấy nhà cung cấp:', {
-          newPOSupplier,
-          supplierValue,
-          suppliers,
-        });
-
         showToast(
           'Không tìm thấy nhà cung cấp đã chọn. Vui lòng chọn lại!',
           'error'
         );
-
         return null;
       }
 
       // ==========================================
-      // 2. KIỂM TRA VÀ LẤY DANH SÁCH NGUYÊN LIỆU
+      // 2. KIỂM TRA NGUYÊN LIỆU
       // ==========================================
       const validIngredients = ingredients.filter(
         (item) => item.active !== false
@@ -81,7 +76,6 @@ export const createPurchaseOrderHandler = ({
       for (const row of newPOItems) {
         const qty = Number(row.qty) || 0;
 
-        // Bỏ qua dòng hoàn toàn trống
         if (
           !row.ingredientId &&
           qty <= 0 &&
@@ -106,22 +100,18 @@ export const createPurchaseOrderHandler = ({
           return null;
         }
 
-        // Tìm nguyên liệu bằng ID hoặc tên
-        const ingredient = validIngredients.find(
-          (data) =>
-            String(data.id) === String(row.ingredientId)
-        ) || validIngredients.find(
-          (data) =>
-            normalizeName(data.name) ===
-            normalizeName(row.ingredientId)
-        );
+        const ingredient =
+          validIngredients.find(
+            (data) =>
+              String(data.id) === String(row.ingredientId)
+          ) ||
+          validIngredients.find(
+            (data) =>
+              normalizeName(data.name) ===
+              normalizeName(row.ingredientId)
+          );
 
         if (!ingredient) {
-          console.error('Không tìm thấy nguyên liệu:', {
-            row,
-            ingredients,
-          });
-
           showToast(
             'Nguyên liệu đã chọn không tồn tại hoặc đã bị ngừng hoạt động!',
             'error'
@@ -144,21 +134,15 @@ export const createPurchaseOrderHandler = ({
       }
 
       if (!items.length) {
-        console.error('Không có mặt hàng hợp lệ:', {
-          newPOItems,
-          ingredients,
-        });
-
         showToast(
           'Phiếu nhập phải có ít nhất một mặt hàng!',
           'error'
         );
-
         return null;
       }
 
       // ==========================================
-      // 3. TẠO MÃ PHIẾU NHẬP
+      // 3. TẠO PHIẾU NHẬP
       // ==========================================
       const now = new Date();
 
@@ -191,7 +175,7 @@ export const createPurchaseOrderHandler = ({
       };
 
       // ==========================================
-      // 4. TẠO THANH TOÁN NẾU CÓ
+      // 4. TẠO THANH TOÁN
       // ==========================================
       const pay = Math.max(
         0,
@@ -211,7 +195,6 @@ export const createPurchaseOrderHandler = ({
           'Ca làm việc đã chốt hoặc chưa sẵn sàng. Không thể chi tiền từ két ca!',
           'error'
         );
-
         return null;
       }
 
@@ -231,18 +214,18 @@ export const createPurchaseOrderHandler = ({
           : null;
 
       // ==========================================
-      // 5. LƯU FIRESTORE
+      // 5. LƯU DỮ LIỆU FORM ĐỂ CÓ THỂ KHÔI PHỤC
       // ==========================================
-      if (username) {
-        await saveRecord('PHIEUNHAP', po);
+      const previousItems = newPOItems.map((item) => ({
+        ...item,
+      }));
 
-        if (payment) {
-          await saveRecord('THANHTOAN_NCC', payment);
-        }
-      }
+      const previousNote = newPONote;
+      const previousPayNow = newPOPayNow;
+      const previousFromShiftCash = newPOFromShiftCash;
 
       // ==========================================
-      // 6. CẬP NHẬT STATE
+      // 6. CẬP NHẬT GIAO DIỆN NGAY LẬP TỨC
       // ==========================================
       setPurchaseOrders((prev) => [
         po,
@@ -257,10 +240,8 @@ export const createPurchaseOrderHandler = ({
       }
 
       // ==========================================
-      // 7. ĐÓNG MODAL VÀ RESET FORM
+      // 7. ĐÓNG DIALOG VÀ RESET FORM NGAY
       // ==========================================
-      setIsNewPOOpen(false);
-
       const firstIngredient = validIngredients[0];
 
       setNewPOItems([
@@ -275,8 +256,93 @@ export const createPurchaseOrderHandler = ({
       setNewPONote('');
       setNewPOPayNow(0);
       setNewPOFromShiftCash(false);
+      setIsNewPOOpen(false);
 
-      showToast(`Đã tạo phiếu nhập ${id}`);
+      // ==========================================
+      // 8. GHI FIRESTORE Ở NỀN
+      // ==========================================
+      if (!username) {
+        showToast(`Đã tạo phiếu nhập ${id}`);
+        return po;
+      }
+
+      showToast(
+        `Đã thêm phiếu ${id}. Đang lưu dữ liệu...`
+      );
+
+      // Không chờ Firestore tại thao tác đóng dialog.
+      // Tự xử lý kết quả lưu ở nền.
+      (async () => {
+        try {
+          // Lưu phiếu nhập trước
+          await saveRecord('PHIEUNHAP', po);
+
+          // Sau khi phiếu nhập lưu thành công mới lưu thanh toán
+          if (payment) {
+            try {
+              await saveRecord('THANHTOAN_NCC', payment);
+            } catch (paymentError) {
+              console.error(
+                'Lỗi lưu thanh toán nhà cung cấp:',
+                paymentError
+              );
+
+              // Phiếu nhập đã được lưu thành công.
+              // Giữ nguyên phiếu nhập và báo lỗi thanh toán.
+              setSupplierPayments((prev) =>
+                prev.filter(
+                  (item) => item.id !== payment.id
+                )
+              );
+
+              showToast(
+                `Phiếu ${id} đã lưu nhưng thanh toán chưa được lưu. Vui lòng kiểm tra lại!`,
+                'error'
+              );
+
+              return;
+            }
+          }
+
+          showToast(`Đã lưu thành công phiếu nhập ${id}`);
+        } catch (error) {
+          console.error(
+            'Lỗi lưu phiếu nhập:',
+            error
+          );
+
+          // ==========================================
+          // 9. HOÀN TÁC NẾU KHÔNG LƯU ĐƯỢC PHIẾU
+          // ==========================================
+          setPurchaseOrders((prev) =>
+            prev.filter(
+              (item) => item.id !== po.id
+            )
+          );
+
+          if (payment) {
+            setSupplierPayments((prev) =>
+              prev.filter(
+                (item) => item.id !== payment.id
+              )
+            );
+          }
+
+          // Khôi phục nội dung người dùng đã nhập
+          setNewPOItems(previousItems);
+          setNewPONote(previousNote);
+          setNewPOPayNow(previousPayNow);
+          setNewPOFromShiftCash(previousFromShiftCash);
+
+          // Mở lại dialog để người dùng có thể thử lưu lại
+          setIsNewPOOpen(true);
+
+          showToast(
+            'Không thể lưu phiếu nhập. Dữ liệu đã được khôi phục, vui lòng thử lại!',
+            'error'
+          );
+        }
+      })();
 
       return po;
     } catch (error) {
