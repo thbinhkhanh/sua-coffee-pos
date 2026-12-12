@@ -481,18 +481,39 @@ export default function NewPurchaseModal({ s }) {
         open={Boolean(s.isNewPOOpen)}
         onClose={closeModal}
         maxWidth={false}
-        PaperProps={{
-          sx: {
+        fullWidth={false}
+        scroll="paper"
+        sx={{
+          '& .MuiDialog-container': {
+            width: '100%',
+            maxWidth: '100%',
+            p: 0,
+          },
+          '& .MuiDialog-paper': {
             width: {
-              xs: 'calc(100vw - 32px)',
-              sm: 620,
-              md: 680,
+              xs: '98vw',
+              sm: '620px',
+              md: '680px',
+              lg: '680px',
             },
-            maxWidth: 'calc(100vw - 32px)',
-            borderRadius: { xs: 2, sm: 2.5 },
+            maxWidth: {
+              xs: '98vw',
+              sm: '620px',
+              md: '680px',
+              lg: '680px',
+            },
+            minWidth: 0,
+            boxSizing: 'border-box',
+            margin: {
+              xs: '8px auto',
+              sm: '32px auto',
+            },
+            borderRadius: {
+              xs: '8px',
+              sm: '20px',
+            },
             overflow: 'hidden',
-            m: 1,
-            maxHeight: '94vh',
+            maxHeight: '94dvh',
           },
         }}
       >
@@ -575,7 +596,6 @@ export default function NewPurchaseModal({ s }) {
           }}
         >
           <Stack spacing={1.5}>
-
             {/* NHÀ CUNG CẤP */}
             <Paper
               elevation={0}
@@ -702,49 +722,6 @@ export default function NewPurchaseModal({ s }) {
                 </Button>
               </Box>
 
-              {/* TIÊU ĐỀ CỘT */}
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: {
-                    xs: 'minmax(0, 1fr) minmax(0, 1fr)',
-                    sm: 'minmax(190px, 1fr) 95px 130px 115px 36px',
-                  },
-                  gap: { xs: 1, sm: 1 },
-                  px: { xs: 1.25, sm: 1.5 },
-                  py: 1,
-                  bgcolor: '#f8fafc',
-                  borderBottom: '1px solid #e2e8f0',
-                }}
-              >
-                {[
-                  'Tên hàng',
-                  'Số lượng',
-                  'Đơn giá',
-                  'Thành tiền',
-                ].map((label, index) => (
-                  <Typography
-                    key={label}
-                    fontSize={11}
-                    fontWeight={700}
-                    color="text.secondary"
-                    textAlign={
-                      index === 1 || index === 3 ? 'right' : 'left'
-                    }
-                    sx={{
-                      minWidth: 0,
-                      ...(index === 2 && {
-                        gridColumn: { xs: '1', sm: 'auto' },
-                      }),
-                    }}
-                  >
-                    {label}
-                  </Typography>
-                ))}
-
-                <Box sx={{ display: { xs: 'none', sm: 'block' } }} />
-              </Box>
-
               {/* CÁC DÒNG HÀNG */}
               <Stack divider={<Divider flexItem />}>
                 {poItems.map((row, index) => {
@@ -770,16 +747,16 @@ export default function NewPurchaseModal({ s }) {
                         sx={{
                           display: 'grid',
                           gridTemplateColumns: {
-                            xs: 'minmax(0, 1fr) minmax(0, 1fr)',
-                            sm: 'minmax(190px, 1fr) 95px 130px 115px 36px',
+                            xs: '1fr',
+                            sm: 'minmax(190px, 1fr) 105px 140px 135px 36px',
                           },
-                          gap: 1,
+                          gap: { xs: 1.75, sm: 1 },
                           alignItems: 'center',
                           px: { xs: 1.25, sm: 1.5 },
-                          py: 1.25,
+                          py: { xs: 1.75, sm: 1.5 },
                         }}
                       >
-                        {/* TÊN HÀNG */}
+                        {/* DÒNG 1 (MOBILE): TÊN HÀNG */}
                         <Box minWidth={0}>
                           <Autocomplete
                             fullWidth
@@ -799,49 +776,101 @@ export default function NewPurchaseModal({ s }) {
                               <TextField
                                 {...params}
                                 size="small"
+                                label="Tên hàng"
+                                InputLabelProps={{
+                                  ...params.InputLabelProps,
+                                  shrink: true,
+                                }}
                                 placeholder="Tìm và chọn hàng hóa..."
-                                sx={compactFieldSx}
+                                sx={{
+                                  ...compactFieldSx,
+                                  '& .MuiOutlinedInput-notchedOutline legend': {
+                                    display: 'revert',
+                                  },
+                                }}
                               />
                             )}
                           />
                         </Box>
 
-                        {/* SỐ LƯỢNG */}
+                        {/* DÒNG 2 (MOBILE): SỐ LƯỢNG */}
                         <NumberField
+                          label="Số lượng"
+                          InputLabelProps={{ shrink: true }}
                           value={row.qty ?? ''}
                           onChange={(value) =>
                             s.updatePORow(index, 'qty', value)
                           }
                         />
 
-                        {/* ĐƠN GIÁ */}
+                        {/* DÒNG 3 (MOBILE): ĐƠN GIÁ */}
                         <NumberField
+                          label="Đơn giá"
+                          InputLabelProps={{ shrink: true }}
                           value={row.unitPrice ?? ''}
                           onChange={(value) =>
                             s.updatePORow(index, 'unitPrice', value)
                           }
                         />
 
-                        {/* THÀNH TIỀN */}
+                        {/* DÒNG 4 (MOBILE): THÀNH TIỀN + NÚT XÓA */}
                         <Box
                           sx={{
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'flex-end',
-                            gap: { xs: 0.25, sm: 0 },
+                            gap: 1,
                             minWidth: 0,
                           }}
                         >
-                          <Typography
-                            fontSize={13}
-                            fontWeight={700}
-                            color="#334155"
-                            textAlign="right"
-                            whiteSpace="nowrap"
-                            sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}
+                          <Box
+                            sx={{
+                              position: 'relative',
+                              flex: 1,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'flex-end',
+                              minWidth: 0,
+                              height: 40,
+                              px: 1.5,
+                              border: {
+                                xs: '1px solid rgba(0, 0, 0, 0.23)',
+                                sm: '1px solid #e2e8f0',
+                              },
+                              borderRadius: 1,
+                              bgcolor: '#f8fafc',
+                            }}
                           >
-                            {formatVND(lineTotal)}
-                          </Typography>
+                            <Typography
+                              component="span"
+                              sx={{
+                                position: 'absolute',
+                                top: -9,
+                                left: 10,
+                                px: 0.5,
+                                bgcolor: '#fff',
+                                fontSize: 11,
+                                lineHeight: 1.2,
+                                color: 'text.secondary',
+                              }}
+                            >
+                              Thành tiền
+                            </Typography>
+
+                            <Typography
+                              fontSize={13}
+                              fontWeight={700}
+                              color="#334155"
+                              textAlign="right"
+                              whiteSpace="nowrap"
+                              sx={{
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                width: '100%',
+                              }}
+                            >
+                              {formatVND(lineTotal)}
+                            </Typography>
+                          </Box>
 
                           <IconButton
                             size="small"

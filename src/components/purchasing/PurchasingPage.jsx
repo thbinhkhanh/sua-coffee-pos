@@ -122,7 +122,7 @@ export default function PurchasingPage({ s }) {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <button
                 onClick={() => setShowIngredientManager(true)}
                 className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-[#1766b1]"
@@ -133,9 +133,9 @@ export default function PurchasingPage({ s }) {
 
               <button
                 onClick={() => s.setIsNewPOOpen(true)}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#1766b1] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#123b70]"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-[#1766b1]"
               >
-                <Plus size={18} />
+                <Plus size={17} />
                 Nhập hàng
               </button>
             </div>
