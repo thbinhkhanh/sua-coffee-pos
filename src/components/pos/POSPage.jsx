@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import {
   Search,
@@ -34,10 +35,12 @@ const PRODUCT_IMAGE_MAP = Object.entries(imageModules).reduce(
   (acc, [path, src]) => {
     const fileName = path.split('/').pop() || '';
     const baseName = fileName.replace(/\.[^/.]+$/, '').toLowerCase();
+
     acc[path] = src;
     acc[fileName.toLowerCase()] = src;
     acc[baseName] = src;
     acc[`/src/assets/images/products/${fileName}`.toLowerCase()] = src;
+
     return acc;
   },
   {}
@@ -45,6 +48,7 @@ const PRODUCT_IMAGE_MAP = Object.entries(imageModules).reduce(
 
 const resolveProductImage = (value) => {
   if (typeof value !== 'string' || !value.trim()) return '';
+
   const trimmed = value.trim();
 
   if (
@@ -56,18 +60,19 @@ const resolveProductImage = (value) => {
   }
 
   const lower = trimmed.toLowerCase();
+
   if (PRODUCT_IMAGE_MAP[lower]) return PRODUCT_IMAGE_MAP[lower];
 
   const fileName = lower.split('/').pop() || '';
   const baseName = fileName.replace(/\.[^/.]+$/, '');
+
   if (PRODUCT_IMAGE_MAP[fileName]) return PRODUCT_IMAGE_MAP[fileName];
   if (PRODUCT_IMAGE_MAP[baseName]) return PRODUCT_IMAGE_MAP[baseName];
 
   if (trimmed.startsWith('/')) return trimmed;
+
   return '';
 };
-
-const isProductImage = (value) => Boolean(resolveProductImage(value));
 
 // =====================================================
 // HIỂN THỊ ẢNH HOẶC BIỂU TƯỢNG SẢN PHẨM
@@ -111,6 +116,21 @@ export default function POSPage({ s }) {
   const [initialCategory, setInitialCategory] = useState('');
   const [managerMode, setManagerMode] = useState('manage');
 
+  // =====================================================
+  // HÌNH THỨC PHỤC VỤ VÀ SỐ BÀN
+  // =====================================================
+  const [orderType, setOrderType] = useState('dine_in');
+
+  const [tables, setTables] = useState(
+    Array.from({ length: 10 }, (_, i) =>
+      String(i + 1).padStart(2, '0')
+    )
+  );
+
+  const [selectedTable, setSelectedTable] = useState('01');
+  const [showAddTable, setShowAddTable] = useState(false);
+  const [newTableNumber, setNewTableNumber] = useState('');
+
   const cart = s.cart || [];
   const filteredMenu = s.filteredMenu || [];
 
@@ -137,6 +157,57 @@ export default function POSPage({ s }) {
     s.setSearchTerm('');
   };
 
+  // =====================================================
+  // THÊM BÀN MỚI
+  // =====================================================
+  const handleAddTable = () => {
+    const number = Number(newTableNumber);
+
+    if (!Number.isInteger(number) || number <= 0) {
+      alert('Vui lòng nhập số bàn hợp lệ.');
+      return;
+    }
+
+    const table = String(number).padStart(2, '0');
+
+    if (tables.includes(table)) {
+      alert('Số bàn này đã tồn tại.');
+      return;
+    }
+
+    setTables((prev) =>
+      [...prev, table].sort((a, b) => Number(a) - Number(b))
+    );
+
+    setSelectedTable(table);
+    setNewTableNumber('');
+    setShowAddTable(false);
+  };
+
+  // =====================================================
+  // THANH TOÁN - CHUYỂN THÔNG TIN BÀN SANG CHECKOUT
+  // =====================================================
+  const handleCheckout = () => {
+    if (!cart.length) return;
+
+    if (orderType === 'dine_in' && !selectedTable) {
+      alert('Vui lòng chọn số bàn.');
+      return;
+    }
+
+    const orderInfo = {
+      orderType,
+      tableNumber: orderType === 'dine_in' ? selectedTable : '',
+    };
+
+    setShowMobileCart(false);
+
+    s.handleOpenCheckout(orderInfo);
+  };
+
+  // =====================================================
+  // XÓA MÓN KHỎI GIỎ HÀNG
+  // =====================================================
   const handleRemoveItem = (item) => {
     if (!item) return;
 
@@ -158,11 +229,137 @@ export default function POSPage({ s }) {
     .map((cat) => (typeof cat === 'string' ? cat : cat.name))
     .filter(Boolean);
 
-  // =========================================
+  // =====================================================
+  // GIAO DIỆN CHỌN HÌNH THỨC PHỤC VỤ
+  // DÙNG CHUNG CHO DESKTOP VÀ MOBILE
+  // =====================================================
+  const serviceTypeSection = (
+    <div className="shrink-0 border-b border-slate-200 bg-white p-2.5">
+      <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+        Hình thức phục vụ
+      </p>
+
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => setOrderType('dine_in')}
+          className={`flex h-9 items-center justify-center gap-2 rounded-lg border text-xs font-bold transition ${
+            orderType === 'dine_in'
+              ? 'border-[#1766b1] bg-blue-50 text-[#1766b1]'
+              : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          <Coffee size={15} />
+          Tại bàn
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setOrderType('takeaway');
+            setShowAddTable(false);
+          }}
+          className={`flex h-9 items-center justify-center gap-2 rounded-lg border text-xs font-bold transition ${
+            orderType === 'takeaway'
+              ? 'border-[#1766b1] bg-blue-50 text-[#1766b1]'
+              : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          <ShoppingCart size={15} />
+          Mang đi
+        </button>
+      </div>
+
+      {orderType === 'dine_in' && (
+        <div className="mt-2.5">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-600">
+              Chọn số bàn
+            </span>
+
+            {selectedTable && (
+              <span className="text-[11px] font-semibold text-[#1766b1]">
+                Đang chọn: Bàn {selectedTable}
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-5 gap-1.5">
+            {tables.map((table) => (
+              <button
+                key={table}
+                type="button"
+                onClick={() => setSelectedTable(table)}
+                className={`h-8 rounded-lg border text-xs font-bold transition ${
+                  selectedTable === table
+                    ? 'border-[#1766b1] bg-[#1766b1] text-white shadow-sm'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-blue-50 hover:text-[#1766b1]'
+                }`}
+              >
+                {table}
+              </button>
+            ))}
+
+            <button
+              type="button"
+              onClick={() => setShowAddTable((prev) => !prev)}
+              className="flex h-8 items-center justify-center gap-1 rounded-lg border border-dashed border-blue-300 bg-blue-50 text-xs font-bold text-[#1766b1] transition hover:bg-blue-100"
+            >
+              <Plus size={14} />
+              Thêm
+            </button>
+          </div>
+
+          {showAddTable && (
+            <div className="mt-2 flex items-center gap-2 rounded-lg border border-blue-100 bg-blue-50/50 p-2">
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={newTableNumber}
+                onChange={(e) => setNewTableNumber(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleAddTable();
+                }}
+                placeholder="Nhập số bàn mới..."
+                className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium outline-none focus:border-[#1766b1]"
+                autoFocus
+              />
+
+              <button
+                type="button"
+                onClick={handleAddTable}
+                className="h-8 rounded-lg bg-[#1766b1] px-3 text-xs font-bold text-white hover:bg-[#12518e]"
+              >
+                Thêm
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAddTable(false);
+                  setNewTableNumber('');
+                }}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-100"
+                aria-label="Hủy thêm bàn"
+              >
+                <X size={15} />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+  // =====================================================
   // NỘI DUNG GIỎ HÀNG
-  // =========================================
+  // =====================================================
   const cartBodyAndFooter = (
     <>
+      {/* HÌNH THỨC PHỤC VỤ */}
+      {serviceTypeSection}
+
       {/* DANH SÁCH MÓN */}
       <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto bg-slate-50/70 p-2">
         {!cart.length ? (
@@ -299,10 +496,7 @@ export default function POSPage({ s }) {
         <button
           type="button"
           disabled={!cart.length}
-          onClick={() => {
-            setShowMobileCart(false);
-            s.handleOpenCheckout();
-          }}
+          onClick={handleCheckout}
           className="flex h-11 w-full items-center justify-between rounded-xl bg-[#1766b1] px-4 text-sm font-bold text-white shadow-md shadow-blue-900/15 transition hover:bg-[#12518e] active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none"
         >
           <span className="flex items-center gap-2">

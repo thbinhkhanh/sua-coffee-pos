@@ -33,6 +33,7 @@ import { createConfirmPOReturnHandler } from '../utils/confirmPOReturnHandler';
 import { createConfirmPaymentHandler } from '../utils/confirmPaymentHandler';
 import { createPurchaseOrderHandler } from '../utils/createPurchaseOrderHandler';
 import { createConfirmCustomerReturnHandler } from '../utils/confirmCustomerReturnHandler';
+import { createHandleCollectOrderPayment } from '../utils/collectOrderPaymentHandler';
 
 import {
   collection,
@@ -156,6 +157,12 @@ export default function useCoffeeShop(username) {
   const [payMethod, setPayMethod] = useState('cash');
   const [cashGiven, setCashGiven] = useState('');
   const [mixedCash, setMixedCash] = useState('');
+
+  // Thông tin phục vụ của đơn hàng đang thanh toán
+  const [checkoutOrderInfo, setCheckoutOrderInfo] = useState({
+    orderType: 'dine_in',
+    tableNumber: '01',
+  });
 
   // ==========================================
   // 8. STATE HOÀN TIỀN KHÁCH HÀNG
@@ -1178,7 +1185,8 @@ export default function useCoffeeShop(username) {
   // ==========================================
 
   // Mở cửa sổ thanh toán.
-  const handleOpenCheckout = () => {
+  // Mở cửa sổ thanh toán.
+  const handleOpenCheckout = (orderInfo = {}) => {
     if (shiftLoading || shiftClosed || !shiftId) {
       showToast(
         'Ca làm việc đã chốt hoặc chưa sẵn sàng. Vui lòng mở ca mới!',
@@ -1188,6 +1196,22 @@ export default function useCoffeeShop(username) {
     }
 
     if (!cart.length) return;
+
+    const orderType = orderInfo.orderType || 'dine_in';
+    const tableNumber =
+      orderType === 'dine_in'
+        ? String(orderInfo.tableNumber || '')
+        : '';
+
+    if (orderType === 'dine_in' && !tableNumber) {
+      showToast('Vui lòng chọn số bàn!', 'error');
+      return;
+    }
+
+    setCheckoutOrderInfo({
+      orderType,
+      tableNumber,
+    });
 
     setPayMethod('cash');
     setCashGiven(String(cartTotal));
@@ -1207,6 +1231,7 @@ export default function useCoffeeShop(username) {
     cashGiven,
     mixedCash,
     discount,
+    checkoutOrderInfo,
     makeId,
     todayVN,
     saveRecord,
@@ -1216,6 +1241,23 @@ export default function useCoffeeShop(username) {
     setIsCheckoutOpen,
     showToast,
   });
+
+  // ==========================================
+  // 26.1. THU TIỀN HÓA ĐƠN CHƯA THANH TOÁN
+  // ==========================================
+
+  const handleCollectOrderPayment =
+    createHandleCollectOrderPayment({
+      username,
+      shiftId,
+      shiftLoading,
+      shiftClosed,
+      orders,
+      saveRecord,
+      setOrders,
+      showToast,
+      todayVN,
+    });
 
   // ==========================================
   // 27. XÓA HÓA ĐƠN
@@ -1686,8 +1728,9 @@ export default function useCoffeeShop(username) {
     setCashGiven,
     mixedCash,
     setMixedCash,
-
     handleDeleteOrder,
+    checkoutOrderInfo,
+    setCheckoutOrderInfo,
 
     // HOÀN TIỀN KHÁCH
     returningOrder,
@@ -1780,6 +1823,7 @@ export default function useCoffeeShop(username) {
     updateCartQty,
     handleOpenCheckout,
     handleConfirmPayment,
+    handleCollectOrderPayment,
     openCustomerReturnModal,
     handleConfirmCustomerReturn,
 

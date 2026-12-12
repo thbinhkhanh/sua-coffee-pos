@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 
 import {
@@ -8,10 +9,16 @@ import {
   Wallet,
   Banknote,
   CalendarClock,
+  Utensils,
+  ShoppingBag,
+  Clock,
+  CheckCircle2,
+  CreditCard,
 } from 'lucide-react';
 
 import { formatVND } from '../../utils/formatters';
 import DeleteOrderDialog from '../../dialogs/DeleteOrderDialog';
+import CollectPaymentDialog from './CollectPaymentDialog';
 
 function KPI({ label, value, tone, Icon }) {
   return (
@@ -35,9 +42,52 @@ function KPI({ label, value, tone, Icon }) {
   );
 }
 
+// Tổng tiền thực tế đã thu từ các phương thức thanh toán
+const getPaidAmount = (order) => {
+  if (order.paidAmount !== undefined && order.paidAmount !== null) {
+    return Math.max(0, Number(order.paidAmount) || 0);
+  }
+
+  const payments = Array.isArray(order.payments)
+    ? order.payments
+    : [];
+
+  return payments.reduce(
+    (total, payment) =>
+      total + (Number(payment.amount) || 0),
+    0
+  );
+};
+
+// Trạng thái thanh toán, hỗ trợ cả dữ liệu cũ
+const isOrderPaid = (order) => {
+  if (order.paymentStatus) {
+    return order.paymentStatus === 'paid';
+  }
+
+  if (order.status) {
+    return order.status === 'paid';
+  }
+
+  return getPaidAmount(order) > 0;
+};
+
+// Giá trị còn phải thanh toán
+const getDebtAmount = (order, total) => {
+  if (order.debtAmount !== undefined && order.debtAmount !== null) {
+    return Math.max(0, Number(order.debtAmount) || 0);
+  }
+
+  return Math.max(0, total - getPaidAmount(order));
+};
+
 export default function OrdersPage({ s }) {
   const [orderToDelete, setOrderToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Hóa đơn đang được mở dialog thu tiền
+  const [orderToCollect, setOrderToCollect] = useState(null);
+  const [collecting, setCollecting] = useState(false);
 
   const orders = Array.isArray(s.orders) ? s.orders : [];
 
@@ -49,26 +99,24 @@ export default function OrdersPage({ s }) {
   // TÍNH TOÁN DOANH THU
   // =========================
 
-  const grossSales = orders
-    .filter(o => o.status === 'paid')
-    .reduce((total, o) => {
-      const items = Array.isArray(o.items) ? o.items : [];
+  const paidOrders = orders.filter(isOrderPaid);
 
-      return total + items.reduce(
-        (sum, item) =>
-          sum +
-          (Number(item.unitPrice) || 0) *
-          (Number(item.qty) || 0),
-        0
-      );
-    }, 0);
+  const grossSales = paidOrders.reduce((total, o) => {
+    const items = Array.isArray(o.items) ? o.items : [];
 
-  const totalDiscounts = orders
-    .filter(o => o.status === 'paid')
-    .reduce(
-      (total, o) => total + (Number(o.discount) || 0),
+    return total + items.reduce(
+      (sum, item) =>
+        sum +
+        (Number(item.unitPrice) || 0) *
+        (Number(item.qty) || 0),
       0
     );
+  }, 0);
+
+  const totalDiscounts = paidOrders.reduce(
+    (total, o) => total + (Number(o.discount) || 0),
+    0
+  );
 
   const totalCustomerRefunds = customerReturns.reduce(
     (total, r) => total + (Number(r.amount) || 0),
@@ -82,6 +130,44 @@ export default function OrdersPage({ s }) {
     grossSales,
     totalCustomerRefunds,
     netSales,
+  };
+
+  // =========================
+  // DIALOG THU TIỀN
+  // =========================
+
+  const handleOpenCollectDialog = (order) => {
+    if (!order || isOrderPaid(order)) return;
+
+    setOrderToCollect(order);
+  };
+
+  const handleCloseCollectDialog = () => {
+    if (collecting) return;
+
+    setOrderToCollect(null);
+  };
+
+  const handleConfirmCollectPayment = async (payload) => {
+    if (!payload || collecting) return;
+
+    if (typeof s.handleCollectOrderPayment !== 'function') {
+      alert(
+        'Chưa cấu hình hàm handleCollectOrderPayment trong useCoffeeShop.js!'
+      );
+      return;
+    }
+
+    setCollecting(true);
+
+    try {
+      await s.handleCollectOrderPayment(payload);
+      setOrderToCollect(null);
+    } catch (error) {
+      console.error('Lỗi thu tiền hóa đơn:', error);
+    } finally {
+      setCollecting(false);
+    }
   };
 
   // =========================
@@ -163,6 +249,8 @@ export default function OrdersPage({ s }) {
 
                 <p className="mt-0.5 text-xs text-slate-400">
                   {orders.length} hóa đơn
+                  {' · '}
+                  {orders.filter(o => !isOrderPaid(o)).length} chưa thanh toán
                 </p>
               </div>
             </div>
@@ -180,6 +268,7 @@ export default function OrdersPage({ s }) {
                   {[
                     'Mã đơn',
                     'Giờ',
+                    'Bàn / phục vụ',
                     'Chi tiết món',
                     'Thanh toán',
                     'Thực thu',
@@ -200,7 +289,7 @@ export default function OrdersPage({ s }) {
                 {orders.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={7}
                       className="px-4 py-12 text-center"
                     >
                       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-50 text-slate-300">
@@ -212,7 +301,7 @@ export default function OrdersPage({ s }) {
                       </p>
 
                       <p className="mt-1 text-xs text-slate-400">
-                        Hóa đơn sẽ xuất hiện sau khi thanh toán
+                        Hóa đơn sẽ xuất hiện sau khi tạo đơn hàng
                       </p>
                     </td>
                   </tr>
@@ -246,7 +335,21 @@ export default function OrdersPage({ s }) {
                         0
                       );
 
-                    const net = gross - discount - refunded;
+                    const orderTotal = Math.max(0, gross - discount);
+
+                    const paid = isOrderPaid(o);
+                    const paidAmount = getPaidAmount(o);
+                    const debtAmount = getDebtAmount(o, orderTotal);
+
+                    const actualCollected = Math.max(
+                      0,
+                      paidAmount - refunded
+                    );
+
+                    const orderType =
+                      o.orderType === 'takeaway'
+                        ? 'takeaway'
+                        : 'dine_in';
 
                     const returned = items.some(
                       i => Number(i.returnedQty) > 0
@@ -258,7 +361,7 @@ export default function OrdersPage({ s }) {
                         className="transition hover:bg-blue-50/30"
                       >
 
-                        {/* Mã đơn */}
+                        {/* MÃ ĐƠN */}
                         <td className="whitespace-nowrap px-4 py-3">
                           <p className="font-bold text-[#1766b1]">
                             {o.id}
@@ -271,7 +374,7 @@ export default function OrdersPage({ s }) {
                           )}
                         </td>
 
-                        {/* Giờ */}
+                        {/* GIỜ */}
                         <td className="whitespace-nowrap px-4 py-3 text-slate-500">
                           <div className="flex items-center gap-1.5">
                             <CalendarClock
@@ -282,7 +385,22 @@ export default function OrdersPage({ s }) {
                           </div>
                         </td>
 
-                        {/* Chi tiết món */}
+                        {/* BÀN / PHỤC VỤ */}
+                        <td className="whitespace-nowrap px-4 py-3">
+                          {orderType === 'takeaway' ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-bold text-slate-600">
+                              <ShoppingBag size={14} />
+                              Mang đi
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-100 bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-[#1766b1]">
+                              <Utensils size={14} />
+                              Bàn {o.tableNumber || '01'}
+                            </span>
+                          )}
+                        </td>
+
+                        {/* CHI TIẾT MÓN */}
                         <td className="min-w-64 px-4 py-3">
                           <ul className="space-y-1">
                             {items.map((i, index) => (
@@ -320,48 +438,101 @@ export default function OrdersPage({ s }) {
                           )}
                         </td>
 
-                        {/* Thanh toán */}
+                        {/* TRẠNG THÁI THANH TOÁN */}
                         <td className="min-w-48 px-4 py-3">
-                          <div className="flex flex-wrap gap-1.5">
-                            {payments.map((p, i) => (
-                              <span
-                                key={i}
-                                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold ${
-                                  p.method === 'cash'
-                                    ? 'bg-emerald-50 text-emerald-700'
-                                    : 'bg-sky-50 text-sky-700'
-                                }`}
-                              >
-                                {p.method === 'cash'
-                                  ? <Banknote size={12} />
-                                  : <Wallet size={12} />}
+                          <div className="space-y-2">
 
-                                {p.method === 'cash'
-                                  ? 'Tiền mặt'
-                                  : 'CK'}:
+                            <span
+                              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold ${
+                                paid
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : 'border border-amber-200 bg-amber-50 text-amber-700'
+                              }`}
+                            >
+                              {paid ? (
+                                <CheckCircle2 size={14} />
+                              ) : (
+                                <Clock size={14} />
+                              )}
 
-                                {formatVND(p.amount || 0)}
-                              </span>
-                            ))}
+                              {paid ? 'Đã thanh toán' : 'Chưa thanh toán'}
+                            </span>
+
+                            {payments.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5">
+                                {payments.map((p, i) => (
+                                  <span
+                                    key={i}
+                                    className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold ${
+                                      p.method === 'cash'
+                                        ? 'bg-emerald-50 text-emerald-700'
+                                        : 'bg-sky-50 text-sky-700'
+                                    }`}
+                                  >
+                                    {p.method === 'cash' ? (
+                                      <Banknote size={12} />
+                                    ) : (
+                                      <Wallet size={12} />
+                                    )}
+
+                                    {p.method === 'cash' ? 'Tiền mặt' : 'CK'}:
+                                    {' '}
+                                    {formatVND(p.amount || 0)}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+
+                            {!paid && (
+                              <div className="text-xs">
+                                <p className="font-semibold text-slate-500">
+                                  Đã thu: {formatVND(paidAmount)}
+                                </p>
+
+                                <p className="mt-0.5 font-bold text-amber-700">
+                                  Còn nợ: {formatVND(debtAmount)}
+                                </p>
+                              </div>
+                            )}
                           </div>
                         </td>
 
-                        {/* Thực thu */}
+                        {/* THỰC THU */}
                         <td className="whitespace-nowrap px-4 py-3 text-right">
                           <span
                             className={`font-bold ${
-                              net < 0
+                              actualCollected < 0
                                 ? 'text-rose-600'
                                 : 'text-slate-800'
                             }`}
                           >
-                            {formatVND(net)}
+                            {formatVND(actualCollected)}
                           </span>
+
+                          {refunded > 0 && (
+                            <p className="mt-1 text-[11px] font-medium text-rose-600">
+                              Đã hoàn: {formatVND(refunded)}
+                            </p>
+                          )}
                         </td>
 
-                        {/* Thao tác */}
+                        {/* THAO TÁC */}
                         <td className="whitespace-nowrap px-4 py-3 text-right">
                           <div className="flex items-center justify-end gap-2">
+
+                            {/* THANH TOÁN - CHỈ HIỆN VỚI ĐƠN CHƯA THANH TOÁN */}
+                            {!paid && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleOpenCollectDialog(o)
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-[#1766b1] transition hover:border-blue-300 hover:bg-blue-100"
+                              >
+                                <CreditCard size={14} />
+                                Thanh toán
+                              </button>
+                            )}
 
                             <button
                               type="button"
@@ -482,6 +653,15 @@ export default function OrdersPage({ s }) {
         )}
 
       </div>
+
+      {/* DIALOG THU TIỀN HÓA ĐƠN */}
+      <CollectPaymentDialog
+        open={!!orderToCollect}
+        order={orderToCollect}
+        saving={collecting}
+        onClose={handleCloseCollectDialog}
+        onConfirm={handleConfirmCollectPayment}
+      />
 
       {/* DIALOG XÁC NHẬN XÓA */}
       <DeleteOrderDialog

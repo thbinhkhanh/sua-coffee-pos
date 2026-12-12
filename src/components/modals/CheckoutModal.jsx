@@ -1,3 +1,4 @@
+
 import React, { useMemo } from 'react';
 import {
   Wallet,
@@ -9,6 +10,9 @@ import {
   CreditCard,
   X,
   RotateCcw,
+  Utensils,
+  ShoppingBag,
+  Clock,
 } from 'lucide-react';
 
 import { formatVND } from '../../utils/formatters';
@@ -179,256 +183,311 @@ export default function CheckoutModal({ s }) {
   const shortage = Math.max(0, cartTotal - cashGiven);
   const transferAmount = Math.max(0, cartTotal - mixedCash);
 
+  const isTakeaway = s.checkoutOrderInfo?.orderType === 'takeaway';
+
   const closeModal = () => s.setIsCheckoutOpen(false);
 
-  return (
+  
+return (
+  <div
+    className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+    onMouseDown={(e) => {
+      if (e.target === e.currentTarget) closeModal();
+    }}
+  >
     <div
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/60 backdrop-blur-[1px] sm:items-center sm:p-4"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) closeModal();
-      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Thanh toán đơn hàng"
+      className="flex h-[95dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-[#f8fafc] shadow-2xl sm:h-[min(86dvh,640px)] sm:max-w-[460px] sm:rounded-2xl"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Thanh toán đơn hàng"
-        className="flex h-[95dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-slate-50 shadow-2xl sm:h-[min(86dvh,640px)] sm:max-w-[460px] sm:rounded-2xl"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-      >
-        {/* 1. COMPACT POS HEADER */}
-        <header className="flex shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-3.5 py-2.5">
+      {/* 1. COMPACT POS HEADER */}
+      <header className="flex shrink-0 items-center justify-between border-b border-slate-200/70 bg-white px-3.5 py-2.5">
+        <div className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-[#1766b1]">
+            <Wallet size={17} />
+          </div>
+
+          <div>
+            <h2 className="text-[15px] font-semibold leading-tight text-slate-800">
+              Thanh toán đơn hàng
+            </h2>
+            <p className="text-[11px] text-slate-400">
+              Xác nhận thu tiền POS
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={closeModal}
+          aria-label="Đóng"
+          className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-50 text-slate-500 transition hover:bg-slate-100 active:scale-95"
+        >
+          <X size={18} />
+        </button>
+      </header>
+
+      {/* 2. SCROLLABLE BODY */}
+      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3">
+        {/* TỔNG CẦN THANH TOÁN */}
+        <div className="flex items-center justify-between rounded-xl border border-blue-100 bg-gradient-to-r from-blue-50 to-sky-50 px-3.5 py-3 text-slate-800">
+          <div>
+            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+              Khách cần thanh toán
+            </span>
+
+            <p className="mt-0.5 text-2xl font-bold tracking-tight tabular-nums text-red-600">
+              {formatVND(cartTotal)}
+            </p>
+          </div>
+
+          <span className="rounded-lg border border-blue-100 bg-white px-2.5 py-1 text-xs font-semibold text-[#1766b1]">
+            VND
+          </span>
+        </div>
+
+        {/* THÔNG TIN PHỤC VỤ */}
+        <section className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-3 py-2.5">
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-[#1766b1]">
-              <Wallet size={17} />
+              {isTakeaway ? (
+                <ShoppingBag size={17} />
+              ) : (
+                <Utensils size={17} />
+              )}
             </div>
+
             <div>
-              <h2 className="text-[15px] font-bold leading-tight text-slate-900">
-                Thanh toán đơn hàng
-              </h2>
-              <p className="text-[11px] text-slate-400">
-                Xác nhận thu tiền POS
+              <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                Hình thức phục vụ
+              </p>
+
+              <p className="text-sm font-semibold text-slate-700">
+                {isTakeaway ? 'Mang đi' : 'Tại bàn'}
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={closeModal}
-            aria-label="Đóng"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 active:scale-95"
-          >
-            <X size={18} />
-          </button>
-        </header>
-
-        {/* 2. SCROLLABLE BODY */}
-        <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3">
-          {/* TỔNG CẦN THANH TOÁN */}
-          <div className="flex items-center justify-between rounded-xl bg-gradient-to-r from-[#1766b1] to-[#124982] px-3.5 py-3 text-white shadow-xs">
-            <div>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-100">
-                Khách cần thanh toán
-              </span>
-              <p className="mt-0.5 text-2xl font-extrabold tracking-tight tabular-nums">
-                {formatVND(cartTotal)}
-              </p>
+          {!isTakeaway && (
+            <div className="rounded-lg border border-blue-100 bg-blue-50/60 px-3 py-1.5 text-sm font-semibold text-[#1766b1]">
+              Bàn {s.checkoutOrderInfo?.tableNumber || '01'}
             </div>
+          )}
+        </section>
 
-            <span className="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-bold">
-              VND
+        {/* HÌNH THỨC THANH TOÁN */}
+        <section className="rounded-xl border border-slate-200/70 bg-white p-2.5 shadow-sm">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+              Hình thức thanh toán
+            </span>
+
+            <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-[#1766b1]">
+              1 chạm
             </span>
           </div>
 
-          {/* HÌNH THỨC THANH TOÁN */}
-          <section className="rounded-xl bg-white p-2.5 shadow-xs ring-1 ring-slate-200/60">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Hình thức thanh toán
-              </span>
-              <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-[#1766b1]">
-                1 chạm
-              </span>
-            </div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {methods.map(({ id, label, short, Icon }) => {
+              const active = s.payMethod === id;
 
-            <div className="grid grid-cols-3 gap-1.5">
-              {methods.map(({ id, label, short, Icon }) => {
-                const active = s.payMethod === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => s.setPayMethod(id)}
+                  className={`relative flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-center transition active:scale-[0.98] ${
+                    active
+                      ? 'border-[#1766b1] bg-blue-50 text-[#1766b1] shadow-sm'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {active && (
+                    <span className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#1766b1] text-white">
+                      <Check size={10} strokeWidth={3} />
+                    </span>
+                  )}
 
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => s.setPayMethod(id)}
-                    className={`relative flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-center transition active:scale-[0.98] ${
-                      active
-                        ? 'border-[#1766b1] bg-[#1766b1] text-white shadow-xs'
-                        : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100'
+                  <Icon size={19} />
+
+                  <span className="text-xs font-semibold leading-tight">
+                    {label}
+                  </span>
+
+                  <span
+                    className={`text-[10px] leading-tight ${
+                      active ? 'text-blue-600' : 'text-slate-400'
                     }`}
                   >
-                    {active && (
-                      <span className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-white text-[#1766b1]">
-                        <Check size={10} strokeWidth={3} />
-                      </span>
-                    )}
+                    {short}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
-                    <Icon size={19} />
-                    <span className="text-xs font-extrabold leading-tight">
-                      {label}
-                    </span>
-                    <span
-                      className={`text-[10px] leading-tight ${
-                        active ? 'text-blue-100' : 'text-slate-400'
-                      }`}
-                    >
-                      {short}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+        {/* CHI TIẾT TIỀN MẶT */}
+        {s.payMethod === 'cash' && (
+          <section className="space-y-2.5 rounded-xl border border-slate-200/70 bg-white p-2.5 shadow-sm">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Tiền khách đưa
+              </span>
 
-          {/* CHI TIẾT TIỀN MẶT */}
-          {s.payMethod === 'cash' && (
-            <section className="space-y-2.5 rounded-xl bg-white p-2.5 shadow-xs ring-1 ring-slate-200/60">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Tiền khách đưa
-                </span>
-
-                <div className="mt-1.5">
-                  <MoneyInput
-                    value={s.cashGiven}
-                    setter={s.setCashGiven}
-                    stepSize={5000}
-                  />
-                </div>
-
-                <QuickCashBar
-                  total={cartTotal}
+              <div className="mt-1.5">
+                <MoneyInput
                   value={s.cashGiven}
                   setter={s.setCashGiven}
+                  stepSize={5000}
                 />
               </div>
 
-              {shortage > 0 && cashGiven > 0 ? (
-                <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5">
-                  <span className="text-xs font-bold text-amber-800">
-                    Còn thiếu
-                  </span>
-                  <span className="text-base font-extrabold tabular-nums text-amber-700">
-                    {formatVND(shortage)}
-                  </span>
-                </div>
-              ) : (
-                <div className="flex items-center justify-between rounded-xl border border-emerald-200/80 bg-emerald-50/80 px-3 py-2.5">
-                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
-                    Tiền thối lại
-                  </span>
-                  <span className="text-lg font-extrabold tabular-nums text-emerald-700">
-                    {formatVND(change)}
-                  </span>
-                </div>
-              )}
-            </section>
-          )}
+              <QuickCashBar
+                total={cartTotal}
+                value={s.cashGiven}
+                setter={s.setCashGiven}
+              />
+            </div>
 
-          {/* CHI TIẾT CHUYỂN KHOẢN */}
-          {s.payMethod === 'transfer' && (
-            <section className="rounded-xl bg-white p-3 shadow-xs ring-1 ring-slate-200/60">
-              <div className="flex items-center gap-3 rounded-xl border border-sky-200/80 bg-sky-50/80 p-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-sky-600 shadow-2xs">
-                  <CreditCard size={20} />
-                </div>
+            {shortage > 0 && cashGiven > 0 ? (
+              <div className="flex items-center justify-between rounded-xl border border-amber-200/80 bg-amber-50/60 px-3 py-2.5">
+                <span className="text-xs font-semibold text-amber-700">
+                  Còn thiếu
+                </span>
 
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold uppercase tracking-wider text-sky-800">
-                    Chuyển khoản ngân hàng / QR
-                  </p>
-                  <p className="mt-0.5 text-lg font-extrabold tabular-nums text-sky-950">
-                    {formatVND(cartTotal)}
-                  </p>
-                </div>
+                <span className="text-base font-bold tabular-nums text-amber-700">
+                  {formatVND(shortage)}
+                </span>
               </div>
-            </section>
-          )}
+            ) : (
+              <div className="flex items-center justify-between rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-3 py-2.5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                  Tiền thối lại
+                </span>
 
-          {/* CHI TIẾT KẾT HỢP */}
-          {s.payMethod === 'mixed' && (
-            <section className="space-y-2.5 rounded-xl bg-white p-2.5 shadow-xs ring-1 ring-slate-200/60">
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Số tiền mặt
-                  </span>
-                  <span className="text-[11px] font-semibold text-slate-400">
-                    Tối đa {formatVND(cartTotal)}
-                  </span>
-                </div>
+                <span className="text-lg font-bold tabular-nums text-emerald-700">
+                  {formatVND(change)}
+                </span>
+              </div>
+            )}
+          </section>
+        )}
 
-                <div className="mt-1.5">
-                  <MoneyInput
-                    value={s.mixedCash}
-                    setter={s.setMixedCash}
-                    max={cartTotal}
-                    stepSize={5000}
-                  />
-                </div>
+        {/* CHI TIẾT CHUYỂN KHOẢN */}
+        {s.payMethod === 'transfer' && (
+          <section className="rounded-xl border border-slate-200/70 bg-white p-3 shadow-sm">
+            <div className="flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/60 p-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#1766b1] shadow-sm">
+                <CreditCard size={20} />
+              </div>
 
-                <QuickCashBar
-                  total={cartTotal}
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  Chuyển khoản ngân hàng / QR
+                </p>
+
+                <p className="mt-0.5 text-lg font-bold tabular-nums text-[#1766b1]">
+                  {formatVND(cartTotal)}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* CHI TIẾT KẾT HỢP */}
+        {s.payMethod === 'mixed' && (
+          <section className="space-y-2.5 rounded-xl border border-slate-200/70 bg-white p-2.5 shadow-sm">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  Số tiền mặt
+                </span>
+
+                <span className="text-[11px] font-medium text-slate-400">
+                  Tối đa {formatVND(cartTotal)}
+                </span>
+              </div>
+
+              <div className="mt-1.5">
+                <MoneyInput
                   value={s.mixedCash}
                   setter={s.setMixedCash}
                   max={cartTotal}
+                  stepSize={5000}
                 />
               </div>
 
-              <div className="rounded-xl border border-sky-200/80 bg-sky-50/80 p-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-sky-800">
-                    Cần chuyển khoản
-                  </span>
-                  <span className="text-lg font-extrabold tabular-nums text-sky-900">
-                    {formatVND(transferAmount)}
-                  </span>
-                </div>
+              <QuickCashBar
+                total={cartTotal}
+                value={s.mixedCash}
+                setter={s.setMixedCash}
+                max={cartTotal}
+              />
+            </div>
 
-                <div className="mt-2 flex items-center justify-between border-t border-sky-200/60 pt-2 text-xs text-sky-700">
-                  <span>Tiền mặt: {formatVND(Math.min(mixedCash, cartTotal))}</span>
-                  <span className="font-bold">
-                    Tổng: {formatVND(cartTotal)}
-                  </span>
-                </div>
+            <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  Cần chuyển khoản
+                </span>
+
+                <span className="text-lg font-bold tabular-nums text-[#1766b1]">
+                  {formatVND(transferAmount)}
+                </span>
               </div>
-            </section>
-          )}
-        </div>
 
-        {/* 3. POS ACTION FOOTER */}
-        <footer className="flex shrink-0 items-center gap-2 border-t border-slate-200 bg-white px-3 py-2.5">
-          <button
-            type="button"
-            onClick={closeModal}
-            className="flex h-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-bold text-slate-600 transition hover:bg-slate-100 active:scale-[0.98]"
-          >
-            Quay lại
-          </button>
+              <div className="mt-2 flex items-center justify-between border-t border-blue-100 pt-2 text-xs text-slate-500">
+                <span>
+                  Tiền mặt: {formatVND(Math.min(mixedCash, cartTotal))}
+                </span>
 
-          <button
-            type="button"
-            onClick={s.handleConfirmPayment}
-            className="flex h-11 min-w-0 flex-1 items-center justify-between rounded-xl bg-[#1766b1] px-4 text-sm font-bold text-white shadow-md shadow-blue-900/15 transition hover:bg-[#125494] active:scale-[0.99]"
-          >
-            <span className="flex items-center gap-1.5">
-              <Check size={18} strokeWidth={2.5} />
-              Xác nhận thanh toán
-            </span>
-            <span className="rounded-lg bg-black/15 px-2.5 py-1 text-sm font-extrabold tabular-nums">
-              {formatVND(cartTotal)}
-            </span>
-          </button>
-        </footer>
+                <span className="font-semibold text-slate-700">
+                  Tổng: {formatVND(cartTotal)}
+                </span>
+              </div>
+            </div>
+          </section>
+        )}
       </div>
+
+      {/* 3. POS ACTION FOOTER */}
+      <footer className="flex shrink-0 items-center gap-2 border-t border-slate-200/80 bg-white px-3 py-2.5">
+        <button
+          type="button"
+          onClick={closeModal}
+          className="flex h-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50 active:scale-[0.98]"
+        >
+          Quay lại
+        </button>
+
+        {/* THANH TOÁN SAU */}
+        <button
+          type="button"
+          onClick={() => s.handleConfirmPayment({ deferPayment: true })}
+          className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/60 px-3 text-sm font-semibold text-amber-700 transition hover:bg-amber-100/70 active:scale-[0.98]"
+        >
+          <Clock size={17} />
+          <span>Thanh toán sau</span>
+        </button>
+
+        {/* XÁC NHẬN THANH TOÁN */}
+        <button
+          type="button"
+          onClick={() => s.handleConfirmPayment()}
+          className="flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#1766b1] px-3 text-sm font-semibold text-white shadow-sm shadow-blue-900/10 transition hover:bg-[#125494] active:scale-[0.99]"
+        >
+          <Check size={18} strokeWidth={2.5} />
+          <span className="truncate">Xác nhận</span>
+          <span className="shrink-0 rounded-lg bg-white/15 px-2 py-1 text-xs font-semibold tabular-nums">
+            {formatVND(cartTotal)}
+          </span>
+        </button>
+      </footer>
     </div>
-  );
+  </div>
+);
+
 }
