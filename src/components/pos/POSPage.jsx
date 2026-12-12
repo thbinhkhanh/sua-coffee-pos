@@ -274,7 +274,7 @@ export default function POSPage({ s }) {
         <div className="mt-2.5">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-600">
-              Chọn số bàn
+              Chọn bàn
             </span>
 
             {selectedTable && (
